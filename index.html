@@ -116,13 +116,14 @@
   .ib:hover{background:var(--bg)}
   .ib.on{background:var(--acc);color:#fff;border-color:var(--acc)}
   .zoom{font-size:12px;color:var(--mut);min-width:40px;text-align:center}
-  .vp{height:calc(100vh - 250px);min-height:360px;overflow:auto;background:var(--paper);cursor:grab}
+  .vp{direction:ltr;height:calc(100vh - 250px);min-height:360px;overflow:auto;background:var(--paper);cursor:grab}
   .vp.drag{cursor:grabbing}
   .stage{position:relative;transform-origin:0 0;width:100%}
   .stage img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
   .hs{position:absolute;min-width:24px;height:22px;transform:translate(-2px,-2px);border:2px solid transparent;border-radius:11px;background:transparent;padding:0}
   .hs:hover{border-color:var(--acc2);background:#2c528215}
-  .hs.on{border-color:var(--bad);background:#b4382e22}
+  .hs.on{border-color:var(--bad);background:#b4382e22;animation:pl 1s ease-out 2}
+  @keyframes pl{0%{box-shadow:0 0 0 0 #b4382e88}100%{box-shadow:0 0 0 12px #b4382e00}}
   .noimg{height:360px;display:grid;place-items:center;color:var(--mut)}
 
   .tbox .tbar{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
@@ -164,7 +165,38 @@
   .toast.show{opacity:1}
 
   @media (max-width:1100px){.diag{grid-template-columns:minmax(0,1fr)}.pic{position:static}.vp{height:420px}.tw{max-height:none}}
-  @media (max-width:820px){.body{grid-template-columns:minmax(0,1fr)}.side{position:static}.top{flex-wrap:wrap;height:auto;padding:10px 14px}.search{order:3;max-width:none;flex-basis:100%}}
+  @media (max-width:820px){
+    .body{grid-template-columns:minmax(0,1fr);padding:10px 10px 20px;gap:10px;align-content:start}
+    .side{position:static;gap:10px}
+    .top{position:static;flex-wrap:wrap;height:auto;padding:10px 12px;gap:10px}
+    .top .logo small{display:none}
+    .tools{margin-inline-start:auto;gap:6px}
+    .search{order:3;max-width:none;flex-basis:100%}
+    .car{padding:8px 12px;gap:6px 16px}.car .nm{flex-basis:100%;font-size:15px}
+    .nav h3{display:none}
+    #navList{display:flex;overflow-x:auto;scrollbar-width:none}
+    #navList::-webkit-scrollbar{display:none}
+    .nav button{flex:none;width:auto;white-space:nowrap;border-inline-start:0;border-bottom:3px solid transparent;padding:10px 12px}
+    .nav button.on{border-bottom-color:var(--acc2)}
+    body.has-vin .hist{display:none}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .grid.compact{grid-template-columns:minmax(0,1fr)}
+    .card .tx{padding:8px 10px}.card b{font-size:13px}
+    .head h2{font-size:16px}
+    .vp{height:320px;min-height:0}
+    .tw{max-height:none}
+    .tw table,.tw tbody{display:block}
+    .tw thead{display:none}
+    .tw tr.row,.tw tr.alt{display:grid;grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"no pn price" "no oem qc";border-bottom:1px solid var(--line2)}
+    .tw tr.alt{grid-template-areas:"no an price" "no an qc"}
+    .tw td{border:0;padding:6px 8px}
+    .tw td.no{grid-area:no;padding-top:8px}.tw td.pn{grid-area:pn}.tw td.oem{grid-area:oem;padding-top:0;font-size:12px;color:var(--mut)}
+    .tw td.price{grid-area:price;text-align:end}.tw td.qc{grid-area:qc;text-align:end;padding-top:0}
+    .tw td.an{grid-area:an}.tw td.qty{display:none}
+    .tw tr.alt td:first-child{grid-area:no}
+    .pn .en{max-width:none;white-space:normal}
+    .tbar .inp{max-width:none;flex:1 1 100%}
+  }
 </style>
 </head>
 <body>
@@ -222,7 +254,8 @@
 const API = "https://n8n.lixpir.online/webhook";
 const IMG = "http://resource.17vin.com/img/";
 const SPACE = "https://armad-epc.fra1.digitaloceanspaces.com/";   // رسومات الماركات الصينية
-const EPC_DIR = {};                                                // لو اسم مجلد الماركة يختلف عن اسم epc
+const EPC_DIR = { mg: "rongwei", roewe: "rongwei", saic: "rongwei", haval: "greatwall", gwm: "greatwall", tank: "greatwall", jetour: "chery", exeed: "chery", gac: "chuanqi", trumpchi: "chuanqi" };   // اسم epc ← مجلد الصور
+const ONLINE = /^(hyundai|kia|genesis|toyota|lexus|nissan|infiniti|honda|acura|mazda|mitsubishi|subaru|suzuki|isuzu|ford|chevrolet|gmc|cadillac|chrysler|dodge|jeep|ram|bmw|mini|benz|mercedes|vw|volkswagen|audi|porsche|skoda|seat|volvo|landrover|jaguar|peugeot|citroen|renault)/i;   // رسوماتهم من 17vin أونلاين
 const STORE = "https://armad-rukn.com/products/";
 const VDS = [["KNAPG","SORENTO"],["KNAPH","SORENTO"],["KNAF","CERATO"],["KNAG","OPTIMA"],["KNAD","RIO"],["KNAB","PICANTO"],["KNDP","SPORTAGE"],["KNDM","CARNIVAL"],["KMHD","ELANTRA"],["KMHC","ACCENT"],["KMHE","SONATA"],["KMHL","SONATA"],["KMHF","AZERA"],["KMHJ","TUCSON"],["KM8J","TUCSON"],["KMHS","SANTAFE"],["KM8S","SANTAFE"],["KMHK","KONA"]];
 
@@ -232,8 +265,10 @@ const st = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; 
 const fit = x => String(x.is_fit_for_this_vin ?? "1") !== "0";
 const pnKey = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 2200); };
-const imgSrc = f => SPACE + encodeURIComponent(EPC_DIR[S.epc] || S.epc) + "/" + String(f).split("/").map(encodeURIComponent).join("/");
-const imgAlt = f => IMG + encodeURIComponent(S.epc) + "/" + f;
+const viaProxy = f => API + "/epc-img?epc=" + encodeURIComponent(S.epc) + "&f=" + encodeURIComponent(f);
+const inSpace = f => SPACE + encodeURIComponent(EPC_DIR[S.epc] || S.epc) + "/" + String(f).split("/").map(encodeURIComponent).join("/");
+const imgSrc = f => ONLINE.test(S.epc) ? viaProxy(f) : inSpace(f);
+const imgAlt = f => ONLINE.test(S.epc) ? (location.protocol === "https:" ? inSpace(f) : IMG + encodeURIComponent(S.epc) + "/" + f) : (location.protocol === "https:" ? viaProxy(f) : IMG + encodeURIComponent(S.epc) + "/" + f);
 document.addEventListener("error", e => {
   const i = e.target; if (i.tagName !== "IMG") return;
   if (i.dataset.alt && !i.dataset.tried) { i.dataset.tried = 1; i.src = i.dataset.alt; return; }
@@ -400,7 +435,7 @@ function hist() {
 $("hist").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { $("vin").value = b.dataset.v; query(); } };
 
 /* ================= الاتصال + التحميل المسبق ================= */
-const MEM = new Map();
+const MEM = new Map(); const INFO = {};
 function epc(step, code = "", level = "") {
   const k = [S.vin, step, code].join("|");
   if (MEM.has(k)) return MEM.get(k);
@@ -445,6 +480,7 @@ window.addEventListener("popstate", e => {
 
 /* ================= شاشات ================= */
 function welcome() {
+  document.body.classList.remove("has-vin");
   $("crumbs").innerHTML = ""; $("nav").hidden = true; $("car").hidden = true;
   $("view").innerHTML = `<div class="welcome">
     <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 17h14M6 17l1.5-5h9L18 17M7.5 12 9 8h6l1.5 4"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg>
@@ -457,7 +493,7 @@ async function query() {
   const v = $("vin").value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/[IOQ]/g, "").slice(0, 17);
   $("vin").value = v;
   if (v.length !== 17) { toast("رقم الهيكل لازم يكون 17 خانة"); $("vin").focus(); return; }
-  $("go").disabled = true; MEM.clear(); PGEN++; PQ = [];
+  $("go").disabled = true; MEM.clear(); PGEN++; PQ = []; document.body.classList.add("has-vin");
   S = { vin: v, epc: "", path: [], parts: null, sel: null, showAll: false, img: 0, q: "", z: 1 };
   $("nav").hidden = true; $("crumbs").innerHTML = "";
   loading("جاري التعرف على السيارة…");
@@ -472,11 +508,12 @@ async function query() {
       const rows = Array.isArray(r) ? r : (r.data || []);
       const ci = (rows.find(x => x && x.car_info) || {}).car_info || null;
       const info = ci ? { car: [ci.brand, ci.series || ci.model].filter(Boolean).join(" "), year: ci.model_year || ci.year_from_vin || "", eng: ci.engine_size || "", tr: ci.transmission || "" } : (rows[0] && rows[0].vin_model ? { car: rows[0].vin_model } : null);
-      if (info && S.vin === v) { drawCar(info); const h = st.get("epcHist", []).map(x => x.vin === v ? { ...x, car: [info.car, info.year].filter(Boolean).join(" "), info } : x); st.set("epcHist", h); hist(); }
+      if (info && S.vin === v) { drawCar(info); INFO[v] = info; const h = st.get("epcHist", []).map(x => x.vin === v ? { ...x, car: [info.car, info.year].filter(Boolean).join(" "), info } : x); st.set("epcHist", h); hist(); }
     });
     const d = await first;
     const h = st.get("epcHist", []); const prev = h.find(x => x.vin === v) || {};
-    st.set("epcHist", [{ ...prev, vin: v }, ...h.filter(x => x.vin !== v)].slice(0, 10)); hist();
+    const inf = INFO[v] || prev.info; const ent = { ...prev, vin: v }; if (inf) { ent.info = inf; ent.car = [inf.car, inf.year].filter(Boolean).join(" "); }
+    st.set("epcHist", [ent, ...h.filter(x => x.vin !== v)].slice(0, 10)); hist();
     S.path = [{ level: 1, name: "", list: d.data.catalist || [] }];
     if (!S.path[0].list.length) { $("nav").hidden = true; fail("لا يوجد كتالوج وكالة لهذه السيارة عند 17vin حالياً"); return; }
     drawNav(); drawCats(); remember();
@@ -525,7 +562,7 @@ function card(c, kind) {
   const f = c.illustration_img_address || THUMB[c.cata_code];
   const im = f ? `<img src="${esc(imgSrc(f))}" data-alt="${esc(imgAlt(f))}" loading="lazy" alt="">`
     : kind === "c" || NOIMG[c.cata_code] ? icon(en) : `<span class="spin" style="width:14px;height:14px;opacity:.5"></span>`;
-  return `<button class="card ${fit(c) ? "" : "nf"}" data-${kind}="${esc(c.cata_code)}"><div class="im">${im}</div><div class="tx"><b>${esc(nm(en, c.name_zh).replace(cd, "").trim())}</b><small>${esc(cd ? cd + " · " : "")}${esc(en.replace(cd, "").trim())}</small></div></button>`;
+  return `<button class="card ${fit(c) ? "" : "nf"}" data-${kind}="${esc(c.cata_code)}"><div class="im">${im}</div><div class="tx"><b>${esc(nm(en, c.name_zh).replace(cd, "").trim())}</b><small>${esc(LANG === "en" ? cd : (cd ? cd + " · " : "") + en.replace(cd, "").trim())}</small></div></button>`;
 }
 async function openCat(c, level) {
   if (!c) return;
@@ -603,12 +640,12 @@ function drawTable() {
       <td class="no"><span>${esc(p.callout)}</span></td>
       <td class="pn"><b>${esc(title)}</b>${LANG === "ar" ? `<span class="en">${esc(en)}</span>` : ""}${p.replacement ? `<span class="rep">بديل الوكالة: ${esc(p.replacement)}</span>` : ""}${ours.length > 1 ? `<span class="alts">${ours.length} خيارات في المتجر</span>` : ""}</td>
       <td class="oem mono">${esc(p.partnumber_original || p.partnumber)}</td>
-      ${hasQty ? `<td>${esc(p.qty)}</td>` : ""}
-      <td>${best ? `<span class="q ${/أصلي|وكالة/.test(best.q || "") ? "g" : ""}">${esc(best.q || "")}</span>` : ""}</td>
+      ${hasQty ? `<td class="qty">${esc(p.qty)}</td>` : ""}
+      <td class="qc">${best ? `<span class="q ${/أصلي|وكالة/.test(best.q || "") ? "g" : ""}">${esc(best.q || "")}</span>` : ""}</td>
       <td class="price">${best && best.price ? Number(best.price).toFixed(2) + " <small>ر.س</small>" : ""}<div>${stock}</div></td></tr>`;
     const alts = on ? ours.map(o => `<tr class="alt"><td></td>
-      <td colspan="2">${o.url ? `<a href="${STORE + encodeURIComponent(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>` : esc(o.name)}<div class="mono" style="color:var(--mut);direction:ltr;text-align:right">${esc(o.sku || o.oem)}</div></td>
-      ${hasQty ? "<td></td>" : ""}<td><span class="q ${/أصلي|وكالة/.test(o.q || "") ? "g" : ""}">${esc(o.q || "")}</span></td>
+      <td colspan="2" class="an">${o.url ? `<a href="${STORE + encodeURIComponent(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>` : esc(o.name)}<div class="mono" style="color:var(--mut);direction:ltr;text-align:right">${esc(o.sku || o.oem)}</div></td>
+      ${hasQty ? '<td class="qty"></td>' : ""}<td class="qc"><span class="q ${/أصلي|وكالة/.test(o.q || "") ? "g" : ""}">${esc(o.q || "")}</span></td>
       <td class="price">${o.price ? Number(o.price).toFixed(2) + " <small>ر.س</small>" : ""}<div>${inStock(o) ? `<span class="stk in"><i></i>متوفر${o.qty ? " · " + esc(o.qty) : ""}</span>` : `<span class="stk out"><i></i>نفد</span>`}</div></td></tr>`).join("") : "";
     return main + alts;
   }).join("");
@@ -620,6 +657,7 @@ function select(n, fromPic) {
   S.sel = String(S.sel) === String(n) ? null : n;
   drawTable();
   document.querySelectorAll(".hs").forEach(b => b.classList.toggle("on", String(b.dataset.h) === String(S.sel)));
+  if (!fromPic && S.sel !== null) { const hs = document.querySelector(`.hs[data-h="${CSS.escape(String(n))}"]`), vp = $("vp"); if (hs && vp) vp.scrollTo({ left: hs.offsetLeft * 1 - vp.clientWidth / 2, top: hs.offsetTop - vp.clientHeight / 2, behavior: "smooth" }); }
   if (fromPic && S.sel !== null) { const tr = document.querySelector(`tr.row[data-n="${CSS.escape(String(n))}"]`); if (tr) tr.scrollIntoView({ block: "center", behavior: "smooth" }); }
 }
 function setZoom(z) {
