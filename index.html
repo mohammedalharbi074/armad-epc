@@ -512,7 +512,8 @@ async function query() {
     dec.then(r => {
       const rows = Array.isArray(r) ? r : (r.data || []);
       const ci = (rows.find(x => x && x.car_info) || {}).car_info || null;
-      const info = ci ? { car: [ci.brand, ci.series || ci.model].filter(Boolean).join(" "), year: ci.model_year || ci.year_from_vin || "", eng: ci.engine_size || "", tr: ci.transmission || "" } : (rows[0] && rows[0].vin_model ? { car: rows[0].vin_model } : null);
+      const vmod = (rows.find(x => x && x.vin_model) || {}).vin_model || "";
+      const info = { car: carName(ci, vmod, v), year: (ci && (ci.model_year || ci.year_from_vin)) || "", eng: (ci && ci.engine_size) || "", tr: (ci && ci.transmission) || "" };
       if (info && S.vin === v) { drawCar(info); INFO[v] = info; const h = st.get("epcHist", []).map(x => x.vin === v ? { ...x, car: [info.car, info.year].filter(Boolean).join(" "), info } : x); st.set("epcHist", h); hist(); }
     });
     const d = await first;
@@ -529,12 +530,63 @@ async function query() {
 }
 $("go").onclick = query; $("vin").onkeydown = e => { if (e.key === "Enter") query(); };
 
-const WMI = [["KMH","Hyundai"],["KM8","Hyundai"],["5NP","Hyundai"],["5XY","Kia"],["KNA","Kia"],["KND","Kia"],["KNM","Renault Samsung"],["JT","Toyota"],["JN","Nissan"],["JH","Honda"],["JM","Mazda"],["LS4","Changan"],["LS5","Changan"],["L6T","Geely"],["LB3","Geely"],["LGW","Great Wall / Haval"],["LSJ","MG / Roewe"],["LVV","Chery"],["LVT","Chery"],["LMG","GAC"],["LGX","BYD"],["LC0","BYD"]];
+/* أسماء السيارات (نفس منطق بحث المتجر) */
+const VIN_MODELS = [
+  ["KNAPG", "سورينتو", "SORENTO"], ["KNAPH", "سورينتو", "SORENTO"], ["KNAF", "سيراتو", "CERATO"], ["KNAG", "اوبتيما", "OPTIMA"],
+  ["KNAD", "ريو", "RIO"], ["KNAB", "بيكانتو", "PICANTO"], ["KNAL", "كادينزا", "CADENZA"], ["KNDJ", "سول", "SOUL"],
+  ["KNDP", "سبورتاج", "SPORTAGE"], ["KNDM", "كرنفال", "CARNIVAL"], ["KNAM", "كرنفال", "CARNIVAL"],
+  ["KMHD", "النترا", "ELANTRA"], ["KMHC", "اكسنت", "ACCENT"], ["KMHE", "سوناتا", "SONATA"], ["KMHL", "سوناتا", "SONATA"],
+  ["KMHF", "ازيرا", "AZERA"], ["KMHG", "جينيسيس", "GENESIS"], ["KMHJ", "توسان", "TUCSON"], ["KM8J", "توسان", "TUCSON"],
+  ["KMHS", "سنتافي", "SANTAFE"], ["KM8S", "سنتافي", "SANTAFE"], ["KM8R", "باليسيد", "PALISADE"],
+  ["KMHK", "كونا", "KONA"], ["KM8K", "كونا", "KONA"], ["KMHT", "فيلوستر", "VELOSTER"]
+];
+const vinModelAr = vin => { const m = VIN_MODELS.find(x => vin.startsWith(x[0])); return m ? m[1] : ""; };
+const BRAND_AR = { "MG": "إم جي", "ROEWE": "إم جي", "SAIC": "إم جي", "GEELY": "جيلي", "CHANGAN": "شانجان", "HAVAL": "هافال",
+  "CHERY": "شيري", "GAC": "جي إيه سي", "TRUMPCHI": "جي إيه سي", "GAC TRUMPCHI": "جي إيه سي", "JETOUR": "جيتور", "EXEED": "اكسيد",
+  "BAIC": "بايك", "BEIJING": "بايك", "HONGQI": "هونشي", "GREAT WALL": "جريت وول", "GWM": "جريت وول", "DONGFENG": "دونغ فينغ",
+  "JAC": "جاك", "MAXUS": "ماكسوس", "SAIC MAXUS": "ماكسوس", "FAW": "فاو", "BESTUNE": "فاو بيستون", "BYD": "بي واي دي",
+  "JAECOO": "جيكو", "OMODA": "اومودا", "TANK": "تانك", "HYUNDAI": "هيونداي", "KIA": "كيا" };
+const MODEL_LOCAL = [
+  [/\bBIN(ARY|RAY|YUE)\b.*$/i, "COOLRAY"],
+  [/\bBOYUE\s*PRO\b/i, "AZKARRA"], [/\bBOYUE\s*L\b/i, "STARRAY"], [/\bBINYUE\b/i, "COOLRAY"],
+  [/\bXINGYUE\s*L\b/i, "MONJARO"], [/\bXINGYUE\b/i, "TUGELLA"], [/\bHAOYUE\b/i, "OKAVANGO"],
+  [/\bXINGRUI\b/i, "PREFACE"], [/\bYUANJING\s*X3\b/i, "GX3"], [/\bDIHAO\b/i, "EMGRAND"],
+  [/\b(CHULIAN|FIRST\s*LOVE)\b/i, "JOLION"], [/\b(DAGOU|BIG\s*DOG)\b/i, "DARGO"],
+  [/\bTIGGO\s*7\s*PLUS\b/i, "TIGGO 7 PRO"], [/\bTIGGO\s*8\s*PLUS\b/i, "TIGGO 8 PRO"],
+  [/\bDASHENG\b/i, "DASHING"], [/\bi5\b/, "5"], [/\bi6\b/, "6"], [/\s+MAX\b/i, ""]
+];
+function localCarName(brand, series) {
+  let b = String(brand || "").trim(), m = String(series || "").trim();
+  // نشيل اسم الماركة لو مكرر داخل اسم الموديل (مثل "Roewe RX5")
+  if (b) m = m.replace(new RegExp("^" + b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*", "i"), "");
+  MODEL_LOCAL.forEach(([re, to]) => { m = m.replace(re, to); });
+  const ar = BRAND_AR[b.toUpperCase()] || b;
+  return [ar, m.trim()].filter(Boolean).join(" ");
+}
+const WMI_BRAND = { LSJ: "إم جي", LS4: "شانجان", LS5: "شانجان", L6T: "جيلي", LB3: "جيلي", LGW: "هافال", LVV: "شيري / جيتور", LVT: "شيري / جيتور",
+  LMG: "جي إيه سي", KMH: "هيونداي", KM8: "هيونداي", "5NP": "هيونداي", "5NM": "هيونداي", NLH: "هيونداي", MAL: "هيونداي",
+  KNA: "كيا", KND: "كيا", KNC: "كيا", "5XY": "كيا", "3KP": "كيا", LFP: "فاو", LFV: "فاو", KL1: "شيفروليه", "1G1": "شيفروليه", LZW: "شيفروليه" };
+function vinYear(vin) {
+  const codes = "ABCDEFGHJKLMNPRSTVWXY123456789";
+  const i = codes.indexOf(vin[9].toUpperCase());
+  if (i < 0) return "";
+  let y = 2010 + i;
+  if (y > new Date().getFullYear() + 1) y -= 30;
+  return y;
+}
+
+function carName(ci, vinModel, vin) {
+  let name = ci && (ci.brand || ci.series || ci.model) ? localCarName(ci.brand, ci.series || ci.model) : "";
+  if (!name && vinModel) { const vm = String(vinModel).replace(/\b(19|20)\d{2}\b/g, "").trim().split(/\s+/); name = localCarName(vm[0], vm.slice(1).join(" ")); }
+  const wb = WMI_BRAND[vin.slice(0, 3)] || "";
+  if (wb && vinModelAr(vin) && (!name || /^(هيونداي|كيا|hyundai|kia)$/i.test(name.trim()))) name = wb + " " + vinModelAr(vin);
+  return name || wb;
+}
 function drawCar(i) {
   $("car").hidden = false;
-  if (!i.car) { const w = WMI.find(x => S.vin.startsWith(x[0])); if (w) i = { ...i, car: w[1] }; }
+  if (!i.year) { const y = vinYear(S.vin); if (y) i = { ...i, year: String(y) }; }
   const kv = (k, v) => v ? `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>` : "";
-  $("car").innerHTML = `<div class="nm ltr">${esc(i.car || "")}</div>${kv("سنة الصنع", i.year)}${kv("المحرك", i.eng)}${kv("ناقل الحركة", i.tr)}<div class="kv"><span>رقم الهيكل</span><b class="mono ltr">${esc(S.vin)}</b></div>`;
+  $("car").innerHTML = `<div class="nm">${esc(i.car || "")}</div>${kv("سنة الصنع", i.year)}${kv("المحرك", i.eng)}${kv("ناقل الحركة", i.tr)}<div class="kv"><span>رقم الهيكل</span><b class="mono ltr">${esc(S.vin)}</b></div>`;
 }
 
 /* ================= المجموعات ================= */
