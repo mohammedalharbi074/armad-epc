@@ -452,7 +452,7 @@ function epc(step, code = "", level = "") {
   const p = new URLSearchParams({ vin: S.vin, step, code, level, key: key() });
   const pr = fetch(API + "/epc?" + p).then(r => r.json()).then(d => {
     if (String(d.code) !== "1") throw new Error(d.msg || "no data");
-    if (d.epc) S.epc = d.epc;
+    if (d.epc) S.epc = String(d.epc).split(",")[0].trim();
     return d;
   });
   MEM.set(k, pr); pr.catch(() => MEM.delete(k));
@@ -778,7 +778,7 @@ async function runTests(vins, out, log) {
       const drows = Array.isArray(dec) ? dec : (dec.data || []);
       const ci = (drows.find(x => x && x.car_info) || {}).car_info || null;
       r.car = carName(ci, (drows.find(x => x && x.vin_model) || {}).vin_model || "", vin) + " " + (vinYear(vin) || "");
-      const d1 = await rawEpc(vin, "cata1"); r.epc = d1.epc || "";
+      const d1 = await rawEpc(vin, "cata1"); r.epc = String(d1.epc || "").split(",")[0].trim();
       const g = d1.data.catalist || []; r.groups = g.length; g.forEach(x => note(x.name_en, x.name_zh)); paint();
       for (const grp of g.slice(0, 3)) {
         if (String(grp.is_last) === "1") continue;
