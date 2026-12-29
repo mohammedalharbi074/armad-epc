@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أرماد — نظام كتالوج القطع</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f4f6;--panel:#fff;--line:#e2e5ea;--line2:#eef0f3;--ink:#1b2230;--ink2:#3a4352;--mut:#7a8291;
+    --acc:#1e3a5c;--acc2:#2c5282;--accbg:#eaf0f7;--hl:#fff7e0;--ok:#1d7a4f;--bad:#b4382e;--warn:#8a6100;
+    --r:8px;--sh:0 1px 2px rgba(16,24,40,.05);
+    --inp:#fff;--soft:#f8f9fb;--hov:#fafbfc;--hov2:#b8c3d3;--ico:#c3c9d3;--lbg1:#eef1f5;--lbg2:#f6f7f9;--onacc:#fff;--accfg:var(--acc);--paper:#fff;
+    --font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;--mono:"IBM Plex Mono",Consolas,monospace;
+  }
+  [data-theme="dark"]{
+    --bg:#0f1318;--panel:#161b22;--line:#29313c;--line2:#202731;--ink:#e6e9ee;--ink2:#c2c8d1;--mut:#8b94a1;
+    --acc:#3d6ea8;--acc2:#5b8fd1;--accbg:#1b2a3d;--hl:#3a2f12;--ok:#4cc38a;--bad:#f07068;--warn:#e0b450;
+    --sh:none;--inp:#0f1419;--soft:#1b212a;--hov:#1b212a;--hov2:#3a4656;--ico:#4a5462;--lbg1:#0d1116;--lbg2:#131820;--accfg:#8fb6e6;--paper:#f4f5f7;
+    color-scheme:dark}
+  *{box-sizing:border-box;min-width:0}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--ink);font:14px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+  button,input{font:inherit;color:inherit}button{cursor:pointer}
+  [hidden]{display:none!important}
+  .ltr{direction:ltr;unicode-bidi:isolate}
+  .mono{font-family:var(--mono);font-size:12.5px;letter-spacing:.01em}
+  svg{flex:none}
+
+  /* ---------- دخول ---------- */
+  .login{min-height:100%;display:grid;place-items:center;padding:24px;background:linear-gradient(180deg,var(--lbg1),var(--lbg2))}
+  .lcard{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:32px 28px;box-shadow:0 8px 30px rgba(16,24,40,.06)}
+  .logo{display:flex;align-items:center;gap:10px}
+  .logo i{width:36px;height:36px;border-radius:8px;background:var(--acc);color:#fff;display:grid;place-items:center;font:700 18px/1 var(--font);font-style:normal}
+  .logo b{display:block;font-size:16px;line-height:1.2}.logo small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+  .lcard h1{font-size:18px;margin:26px 0 4px}.lcard p{color:var(--mut);margin:0 0 18px;font-size:13px}
+  .lcard label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px;font-weight:500}
+  .inp{width:100%;height:42px;border:1px solid var(--line);border-radius:var(--r);padding:0 12px;background:var(--inp);outline:none;transition:border-color .15s,box-shadow .15s}
+  .inp:focus{border-color:var(--acc2);box-shadow:0 0 0 3px #2c52821f}
+  .btn{height:42px;border:0;border-radius:var(--r);background:var(--acc);color:#fff;font-weight:600;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s}
+  .btn:hover{background:var(--acc2)}.btn:disabled{opacity:.6;cursor:wait}
+  .btn.ghost{background:none;color:var(--ink2);border:1px solid var(--line);height:34px;padding:0 12px;font-weight:500}
+  .btn.ghost:hover{background:var(--bg)}
+  .lcard .btn{width:100%;margin-top:14px}
+  .err{color:var(--bad);font-size:12.5px;min-height:20px;margin-top:8px}
+
+  /* ---------- الهيكل ---------- */
+  .app{min-height:100%;display:flex;flex-direction:column}
+  .top{height:60px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:20px;padding:0 20px;position:sticky;top:0;z-index:5}
+  .search{flex:1;max-width:560px;display:flex;gap:8px;margin-inline:auto}
+  .search .wrap{position:relative;flex:1}
+  .search .wrap svg{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:var(--mut)}
+  .search input{padding-right:40px;font-family:var(--mono);font-size:14px;letter-spacing:.08em;direction:ltr;text-align:right;text-transform:uppercase}
+  .search input::placeholder{font-family:var(--font);letter-spacing:0;text-transform:none}
+  .tools{display:flex;align-items:center;gap:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--ink2);background:var(--panel)}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;height:34px}
+  .seg button{border:0;background:none;padding:0 11px;font-size:12.5px;color:var(--mut)}
+  .seg button.on{background:var(--acc);color:#fff}
+
+  .car{background:var(--panel);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .car .nm{font-size:16px;font-weight:700}
+  .kv{display:flex;flex-direction:column;line-height:1.3}
+  .kv span{font-size:11px;color:var(--mut)}.kv b{font-size:13px;font-weight:600}
+
+  .body{flex:1;display:grid;grid-template-columns:230px minmax(0,1fr);gap:14px;padding:16px 20px 24px}
+  .side{display:flex;flex-direction:column;gap:16px;align-self:start;position:sticky;top:76px}
+  .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh);overflow:hidden}
+  .box h3{margin:0;font-size:12px;font-weight:600;color:var(--mut);padding:11px 14px;border-bottom:1px solid var(--line2);letter-spacing:.02em}
+  .nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:start;border:0;background:none;padding:9px 14px;border-inline-start:3px solid transparent;font-size:13.5px;color:var(--ink2)}
+  .nav button:hover{background:var(--bg)}
+  .nav button.on{background:var(--accbg);border-inline-start-color:var(--acc2);color:var(--accfg);font-weight:600}
+  .nav button.nf{opacity:.45}
+  .nav .cd{font-family:var(--mono);font-size:11px;color:var(--mut);min-width:22px}
+  .hist button{display:flex;flex-direction:column;align-items:flex-start;width:100%;border:0;background:none;padding:8px 14px;border-top:1px solid var(--line2);text-align:start}
+  .hist button:hover{background:var(--bg)}
+  .hist .v{font-family:var(--mono);font-size:12px;direction:ltr}.hist .c{font-size:11.5px;color:var(--mut)}
+  .empty{padding:14px;color:var(--mut);font-size:12.5px}
+
+  .main{display:flex;flex-direction:column;gap:12px}
+  .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+  .crumbs button{border:0;background:none;padding:2px 4px;color:var(--acc2);border-radius:4px}
+  .crumbs button:hover{background:var(--accbg)}
+  .crumbs b{color:var(--ink);font-weight:600;padding:2px 4px}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+  .head h2{margin:0;font-size:18px}.head small{display:block;color:var(--mut);font-size:12px;font-weight:400}
+
+  .welcome{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:56px 24px;text-align:center;color:var(--mut)}
+  .welcome svg{color:var(--ico)}.welcome h2{color:var(--ink);font-size:17px;margin:14px 0 6px}
+  .welcome .ex{margin-top:14px;display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .load{display:flex;align-items:center;justify-content:center;gap:10px;padding:56px;color:var(--mut);background:var(--panel);border:1px solid var(--line);border-radius:10px}
+  .spin{width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0;text-align:start;overflow:hidden;transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column}
+  .card:hover{border-color:var(--hov2);box-shadow:0 4px 14px rgba(16,24,40,.07)}
+  .card .im{aspect-ratio:4/3;background:var(--soft);border-bottom:1px solid var(--line2);display:grid;place-items:center;overflow:hidden;color:var(--ico)}
+  .card img{width:100%;height:100%;object-fit:contain;background:var(--paper)}
+  .card .tx{padding:10px 12px}
+  .card b{display:block;font-size:13.5px;font-weight:600;line-height:1.35}
+  .card small{display:block;color:var(--mut);font-size:11.5px;direction:ltr;text-align:right;margin-top:3px}
+  .card.nf{opacity:.5}
+  .grid.compact{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+  .grid.compact .card{flex-direction:row;align-items:center}
+  .grid.compact .card .im{aspect-ratio:auto;width:52px;height:52px;margin:10px;margin-inline-end:0;border:1px solid var(--line2);border-radius:8px;flex:none}
+  .grid.compact .card .im svg{width:24px;height:24px;color:var(--accfg)}
+  .grid.compact .card .im{background:var(--accbg);border-color:transparent}
+
+  .diag{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:12px;align-items:start}
+  .pic{position:sticky;top:76px}
+  .pbar{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line2)}
+  .pbar .sp{flex:1}
+  .ib{width:30px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--panel);display:grid;place-items:center;color:var(--ink2)}
+  .ib:hover{background:var(--bg)}
+  .ib.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .zoom{font-size:12px;color:var(--mut);min-width:40px;text-align:center}
+  .vp{height:calc(100vh - 250px);min-height:360px;overflow:auto;background:var(--paper);cursor:grab}
+  .vp.drag{cursor:grabbing}
+  .stage{position:relative;transform-origin:0 0;width:100%}
+  .stage img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+  .hs{position:absolute;min-width:24px;height:22px;transform:translate(-2px,-2px);border:2px solid transparent;border-radius:11px;background:transparent;padding:0}
+  .hs:hover{border-color:var(--acc2);background:#2c528215}
+  .hs.on{border-color:var(--bad);background:#b4382e22}
+  .noimg{height:360px;display:grid;place-items:center;color:var(--mut)}
+
+  .tbox .tbar{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--line2);flex-wrap:wrap}
+  .tbar .inp{height:32px;max-width:220px;font-size:13px}
+  .tbar label{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:6px}
+  .tbar .cnt{margin-inline-start:auto;font-size:12px;color:var(--mut)}
+  .tw{max-height:calc(100vh - 250px);overflow:auto}
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+  th{position:sticky;top:0;background:var(--soft);color:var(--mut);font-size:11.5px;font-weight:600;text-align:start;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap;z-index:1}
+  td{padding:8px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+  tr.row{cursor:pointer}
+  tr.row:hover td{background:var(--hov)}
+  tr.row.on td{background:var(--accbg)}
+  tr.row.on td:first-child{box-shadow:inset -3px 0 0 var(--acc2)}
+  .tw[dir="ltr"] tr.row.on td:first-child{box-shadow:inset 3px 0 0 var(--acc2)}
+  .tw[dir="ltr"] .oem,.tw[dir="ltr"] .pn .en{text-align:left}
+  .tw[dir="ltr"] th{text-align:left}
+  .dim{background:none;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;display:grid;place-items:center;color:var(--ink2)}
+  .dim:hover{background:var(--soft)}
+  tr.row.nf td{opacity:.5}
+  .no{width:34px}
+  .no span{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:12px;border:1px solid var(--line);font:600 12px/1 var(--mono);color:var(--ink2);background:var(--panel)}
+  tr.row.on .no span{background:var(--acc);border-color:var(--acc);color:#fff}
+  .pn b{display:block;font-weight:600;color:var(--ink)}
+  .pn{min-width:150px}.pn .en{display:block;font-size:11px;color:var(--mut);direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .pn .rep{display:inline-block;margin-top:3px;font-size:11px;color:var(--warn);background:var(--hl);border-radius:4px;padding:0 6px;direction:ltr}
+  .oem{white-space:nowrap;direction:ltr;text-align:right}
+  .stk{white-space:nowrap;font-size:12px;font-weight:600}
+  .stk.in{color:var(--ok)}.stk.out{color:var(--mut);font-weight:400}
+  .stk i{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-inline-end:6px;font-style:normal}
+  .q{display:inline-block;font-size:11px;font-weight:600;color:var(--ink2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap;background:var(--panel)}
+  .q.g{background:var(--acc);border-color:var(--acc);color:#fff}
+  .price{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
+  .price small{font-weight:400;color:var(--mut);font-size:11px}
+  .alts{display:inline-block;margin-top:4px;font-size:11.5px;color:var(--acc2)}
+  tr.alt td{background:var(--hov);font-size:12.5px;padding-top:7px;padding-bottom:7px}
+  tr.alt a{color:var(--acc2);text-decoration:none}tr.alt a:hover{text-decoration:underline}
+  .toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+
+  @media (max-width:1100px){.diag{grid-template-columns:minmax(0,1fr)}.pic{position:static}.vp{height:420px}.tw{max-height:none}}
+  @media (max-width:820px){.body{grid-template-columns:minmax(0,1fr)}.side{position:static}.top{flex-wrap:wrap;height:auto;padding:10px 14px}.search{order:3;max-width:none;flex-basis:100%}}
+</style>
+</head>
+<body>
+
+<!-- ======== تسجيل الدخول ======== -->
+<div class="login" id="login" hidden>
+  <div class="lcard">
+    <div class="logo"><i>أ</i><div><b>أرماد</b><small>نظام كتالوج قطع الغيار</small></div></div>
+    <h1>تسجيل الدخول</h1>
+    <p>ادخل رمز الفرع للوصول إلى الكتالوج.</p>
+    <label for="code">رمز الفرع</label>
+    <input class="inp ltr mono" id="code" maxlength="20" autocomplete="off" spellcheck="false" style="text-align:center;letter-spacing:.2em">
+    <button class="btn" id="loginBtn">دخول</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- ======== النظام ======== -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div class="logo"><i>أ</i><div><b>أرماد</b><small>كتالوج القطع</small></div></div>
+    <div class="search">
+      <div class="wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="inp" id="vin" maxlength="17" placeholder="اكتب رقم الهيكل (17 خانة)" spellcheck="false" autocomplete="off">
+      </div>
+      <button class="btn" id="go">بحث</button>
+    </div>
+    <div class="tools">
+      <button class="dim" id="theme" title="الوضع الداكن"></button>
+      <div class="seg" title="لغة أسماء القطع"><button data-l="ar">عربي</button><button data-l="en">EN</button></div>
+      <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span id="brName"></span></span>
+      <button class="btn ghost" id="logout">خروج</button>
+    </div>
+  </header>
+
+  <div class="car" id="car" hidden></div>
+
+  <div class="body">
+    <aside class="side">
+      <div class="box nav" id="nav" hidden><h3>المجموعات الرئيسية</h3><div id="navList"></div></div>
+      <div class="box hist"><h3>آخر عمليات البحث</h3><div id="hist"></div></div>
+    </aside>
+    <main class="main">
+      <div class="crumbs" id="crumbs"></div>
+      <section id="view"></section>
+    </main>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ================= إعدادات ================= */
+const API = "https://n8n.lixpir.online/webhook";
+const IMG = "http://resource.17vin.com/img/";
+const SPACE = "https://armad-epc.fra1.digitaloceanspaces.com/";   // رسومات الماركات الصينية
+const EPC_DIR = {};                                                // لو اسم مجلد الماركة يختلف عن اسم epc
+const STORE = "https://armad-rukn.com/products/";
+const VDS = [["KNAPG","SORENTO"],["KNAPH","SORENTO"],["KNAF","CERATO"],["KNAG","OPTIMA"],["KNAD","RIO"],["KNAB","PICANTO"],["KNDP","SPORTAGE"],["KNDM","CARNIVAL"],["KMHD","ELANTRA"],["KMHC","ACCENT"],["KMHE","SONATA"],["KMHL","SONATA"],["KMHF","AZERA"],["KMHJ","TUCSON"],["KM8J","TUCSON"],["KMHS","SANTAFE"],["KM8S","SANTAFE"],["KMHK","KONA"]];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const st = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const fit = x => String(x.is_fit_for_this_vin ?? "1") !== "0";
+const pnKey = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 2200); };
+const imgSrc = f => SPACE + encodeURIComponent(EPC_DIR[S.epc] || S.epc) + "/" + String(f).split("/").map(encodeURIComponent).join("/");
+const imgAlt = f => IMG + encodeURIComponent(S.epc) + "/" + f;
+document.addEventListener("error", e => {
+  const i = e.target; if (i.tagName !== "IMG") return;
+  if (i.dataset.alt && !i.dataset.tried) { i.dataset.tried = 1; i.src = i.dataset.alt; return; }
+  const c = i.closest(".card"); if (c) { const t = c.dataset.t || c.dataset.c; const nmEl = c.querySelector("small"); NOIMG[t] = 1; delete THUMB[t]; i.parentNode.innerHTML = icon(nmEl ? nmEl.textContent : ""); }
+}, true);
+
+let S = { vin: "", epc: "", path: [], parts: null, sel: null, showAll: false, img: 0, q: "", z: 1 };
+let LANG = st.get("epcLang", "ar");
+const MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+function setTheme(t) { document.documentElement.dataset.theme = t; st.set("epcTheme", t); $("theme").innerHTML = t === "dark" ? SUN : MOON; $("theme").title = t === "dark" ? "الوضع الفاتح" : "الوضع الداكن"; }
+setTheme(st.get("epcTheme", "light"));
+$("theme").onclick = () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+
+/* ================= ترجمة أسماء القطع ================= */
+// كلمات الموقع تنحط آخر الاسم بالعربي
+const POS = { "front": "أمامي", "rear": "خلفي", "left": "يسار", "right": "يمين", "lh": "يسار", "rh": "يمين", "upper": "علوي", "lower": "سفلي", "inner": "داخلي", "outer": "خارجي", "center": "وسط", "centre": "وسط", "middle": "وسط", "top": "علوي", "bottom": "سفلي", "side": "جانبي" };
+// عبارات كاملة (تتقدم على الكلمات المفردة)
+const PH = [
+  ["power transmission system","نظام نقل الحركة"],["electronic brake distribution system","نظام توزيع الفرامل الإلكتروني"],["brake manipulator","التحكم بالفرامل"],
+  ["air conditioning","مكيف"],["air conditioner","مكيف"],["ac compressor","كمبروسر مكيف"],["a/c","مكيف"],
+  ["shock absorber subsystem","نظام المساعدات"],["shock absorber","مساعد"],["glass regulator","مكينة قزاز"],["window regulator","مكينة قزاز"],["strut mount","كرسي مساعد"],["coil spring","سستة"],["control arm","مقص"],["swing arm","مقص"],["lower arm","مقص سفلي"],["upper arm","مقص علوي"],
+  ["ball joint","جوزة"],["tie rod end","طرف دركسون"],["tie rod","ذراع دركسون"],["stabilizer link","مسمار توازن"],["stabilizer bar","عمود توازن"],["stabilizer bushing","جلدة عمود توازن"],["sway bar","عمود توازن"],
+  ["steering gear","علبة دركسون"],["steering column","عمود دركسون"],["steering wheel","طارة"],["power steering","دركسون باور"],["steering pump","طرمبة دركسون"],
+  ["wheel hub","صرة"],["wheel bearing","رمان بلي عجلة"],["hub bearing","رمان بلي صرة"],["wheel and tire","الجنوط والكفرات"],["wheel disc brake","فرامل دسك"],["disc brake","فرامل دسك"],["brake disc","هوب فرامل"],["brake pad","فحمات"],["brake caliper","كليبر فرامل"],["brake hose","لي فرامل"],["brake pipe","ماسورة فرامل"],["brake booster","بوستر فرامل"],["master cylinder","علبة فرامل"],["parking brake","فرامل اليد"],["hand brake","فرامل اليد"],
+  ["fuel supply","تغذية الوقود"],["fuel module","وحدة الوقود"],["fuel pump","طرمبة بنزين"],["fuel tank","خزان بنزين"],["fuel filter","فلتر بنزين"],["fuel injector","بخاخ"],["fuel rail","مسطرة بخاخات"],
+  ["carbon tank one-way valve","بلف اتجاه واحد لخزان الكربون"],["carbon canister","علبة الفحم"],["carbon tank","علبة الفحم"],["one-way valve","بلف اتجاه واحد"],["check valve","بلف عدم رجوع"],["sheet metal","صاج"],["aluminum alloy","ألمنيوم"],["aluminium alloy","ألمنيوم"],["soft pad","كرسي"],["suspension soft pad","كرسي مكينة"],["suspension support","دعامة كرسي مكينة"],["suspension bracket","قاعدة كرسي مكينة"],["starting motor","سلف"],["front wheel drive system","نظام الدفع الأمامي"],["front wheel drive","دفع أمامي"],["rear wheel drive","دفع خلفي"],["four wheel drive","دفع رباعي"],["electronically-actuated device","مشغل إلكتروني"],["electronically actuated device","مشغل إلكتروني"],["signal modulator","معدل إشارة"],["sensor/signal modulator","حساسات ومعدل إشارة"],["engine assembly","مكينة كاملة"],["oil pan assembly","كرتير"],["air filter intake tube","ماسورة دخول فلتر الهواء"],["air filter outlet tube","ماسورة خروج فلتر الهواء"],["air filter assembly","فلتر هواء كامل"],["resonator","رزونيتر"],["turbocharged engine","مكينة تيربو"],["turbocharger","تيربو"],["intercooler","إنتركولر"],["vacuum pump","طرمبة فاكيوم"],["vacuum hose","لي فاكيوم"],["pcv valve","بلف PCV"],["egr valve","بلف EGR"],["knock sensor","حساس طرق"],["crankshaft sensor","حساس كرنك"],["camshaft sensor","حساس كامة"],["crankshaft","كرنك"],["camshaft","كامة"],["flywheel","فلايويل"],["connecting rod","ذراع بستم"],["piston ring","شنابر"],["dipstick","مسطرة زيت"],["cabin air filter","فلتر مكيف"],["air conditioning filter","فلتر مكيف"],["air conditioner filter","فلتر مكيف"],["ac filter","فلتر مكيف"],["a/c filter","فلتر مكيف"],["pollen filter","فلتر مكيف"],["air cleaner element","فلتر هواء"],["air cleaner","علبة فلتر هواء"],["air filter element","فلتر هواء"],["filter element","فلتر"],["oil filter","فلتر زيت"],["air filter","فلتر هواء"],["cabin filter","فلتر مكيف"],["oil pump","طرمبة زيت"],["oil pan","كرتير"],["oil seal","صوفة"],["water pump","طرمبة ماء"],["timing belt","سير كاتينة"],["timing chain","كاتينة"],["drive belt","سير"],["spark plug","بواجي"],["ignition coil","كويل"],["cylinder head","راس مكينة"],["cylinder block","بلك مكينة"],["head gasket","وجه راس"],["valve cover","غطاء تبهات"],["intake manifold","مانيفولد دخول"],["exhaust manifold","مانيفولد عادم"],["throttle body","بوابة هواء"],["engine mount","كرسي مكينة"],["transmission mount","كرسي قير"],["engine system","نظام المكينة"],
+  ["radiator fan","مروحة رديتر"],["cooling fan","مروحة تبريد"],["expansion tank","قربة ماء"],["coolant reservoir","قربة ماء"],["cooling system","نظام التبريد"],
+  ["drive shaft","عكس"],["half shaft","عكس"],["cv joint","صليبة"],["propeller shaft","عمود كردان"],["clutch disc","كلتش"],["clutch cover","دسك كلتش"],["release bearing","بيلية كلتش"],
+  ["exhaust pipe","ماسورة شكمان"],["catalytic converter","دبة رصاص"],["muffler","شكمان"],["oxygen sensor","حساس أكسجين"],
+  ["head lamp","شمعة أمامية"],["headlamp","شمعة أمامية"],["headlight","شمعة أمامية"],["tail lamp","شمعة خلفية"],["fog lamp","كشاف ضباب"],["turn signal","إشارة"],["license plate","لوحة"],
+  ["front bumper","صدام أمامي"],["rear bumper","صدام خلفي"],["bumper","صدام"],["fender","رفرف"],["hood","كبوت"],["bonnet","كبوت"],["trunk lid","شنطة"],["tailgate","باب شنطة"],["door handle","مسكة باب"],["side mirror","مراية جانبية"],["rearview mirror","مراية"],["windshield","زجاج أمامي"],["wiper blade","مساحة"],["wiper motor","موتور مساحات"],["window regulator","مكينة قزاز"],["door lock","قفل باب"],["grille","شبك"],["body system","نظام البودي"],
+  ["electrical system","نظام الكهرباء"],["wiring harness","ضفيرة"],["control module","كمبيوتر"],["control unit","كمبيوتر"],["ecu","كمبيوتر"],["starter motor","سلف"],["starter","سلف"],["alternator","دينمو"],["generator","دينمو"],["battery","بطارية"],["horn","بوري"],["speaker","سماعة"],
+  ["flange face","فلنجة"],["flat washer","وردة مسطحة"],["spring washer","وردة زنبرك"],["hexagonal head","رأس سداسي"],["hex head","رأس سداسي"],["hexagon head","رأس سداسي"],["slotted nut","صامولة مشقوقة"],["locking nut","صامولة قفل"],["lock nut","صامولة قفل"],["keyway pin","خابور"],["cotter pin","خابور"],["split pin","خابور"],["mounting bracket","قاعدة تثبيت"],["mounting assembly","قاعدة تثبيت"],["rubber bushing","جلدة"],
+  ["exhaust system","نظام الشكمان"],["transmission system","نظام القير"],["chassis system","نظام الشاصي"],["front suspension","التعليق الأمامي"],["rear suspension","التعليق الخلفي"],["pedal split","الدواسات"]
+].sort((a, b) => b[0].length - a[0].length);
+const W = {
+  "assembly":"","element":"","turbocharged":"تيربو","hydraulic":"هيدروليك","rubber":"ربل","aluminum":"ألمنيوم","aluminium":"ألمنيوم","alloy":"","isg":"ISG","outlet":"خروج","inlet":"دخول","drive":"دفع","modulator":"معدل","actuated":"","electronically":"إلكتروني","device":"جهاز","resonator":"رزونيتر","canister":"علبة","carbon":"فحم","sheet":"صاج","one-way":"اتجاه واحد","signal":"إشارة","starting":"تشغيل","pad":"كرسي","tube":"ماسورة","cleaner":"منظف","cabin":"مقصورة","wheel_tire":"الجنوط والكفرات","regulator":"مكينة","actuator":"مشغل","solenoid":"سلونويد","thermostat":"بلف حرارة","tensioner":"شداد","idler":"بكرة","assy":"","assy.":"","subsystem":"نظام","system":"نظام","kit":"طقم","set":"طقم","complete":"كامل","comp":"كامل",
+  "bolt":"مسمار","bolts":"مسامير","screw":"برغي","screws":"براغي","nut":"صامولة","nuts":"صواميل","washer":"وردة","washers":"ورد","stud":"مسمار","pin":"مسمار","rivet":"برشام","clip":"كلبس","clips":"كلبسات","clamp":"قفيز","bracket":"قاعدة","holder":"حامل","support":"دعامة","mount":"كرسي","mounting":"تثبيت","plate":"صفيحة","cover":"غطاء","cap":"غطاء","seal":"صوفة","gasket":"وجه","ring":"حلقة","o-ring":"حلقة","spring":"سستة","bushing":"جلدة","bush":"جلدة","sleeve":"جلبة","bearing":"بيلية","shaft":"عمود","rod":"ذراع","link":"وصلة","arm":"مقص","pillar":"مقص","joint":"وصلة","hose":"لي","pipe":"ماسورة","tube":"ماسورة","valve":"بلف","sensor":"حساس","switch":"مفتاح","relay":"ريليه","fuse":"فيوز","motor":"موتور","pump":"طرمبة","filter":"فلتر","belt":"سير","pulley":"بكرة","tensioner":"شداد","gear":"ترس","housing":"علبة","case":"علبة","tank":"خزان","lamp":"شمعة","light":"شمعة","bulb":"لمبة","mirror":"مراية","glass":"زجاج","panel":"صفيحة","door":"باب","handle":"مسكة","lock":"قفل","hinge":"مفصلة","trim":"تلبيسة","molding":"ربل","moulding":"ربل","emblem":"شعار","logo":"شعار","label":"ملصق","harness":"ضفيرة","wire":"سلك","cable":"كيبل","connector":"فيش","module":"وحدة","unit":"وحدة","radiator":"رديتر","condenser":"مكثف","compressor":"كمبروسر","evaporator":"ثلاجة مكيف","fan":"مروحة","blower":"مروحة","disc":"هوب","drum":"طنبورة","pad":"فحمة","pads":"فحمات","shoe":"قماش","caliper":"كليبر","piston":"بستم","cylinder":"سلندر","injector":"بخاخ","coil":"كويل","plug":"بلك","stabilizer":"عمود توازن","absorber":"مساعد","strut":"مساعد","knuckle":"مفصل","hub":"صرة","wheel":"جنط","tire":"كفر","tyre":"كفر","rim":"جنط","subframe":"عربية","frame":"شاصي","crossmember":"عارضة","beam":"عارضة","steering":"دركسون","brake":"فرامل","brakes":"فرامل","clutch":"كلتش","engine":"مكينة","transmission":"قير","gearbox":"قير","exhaust":"شكمان","intake":"دخول","fuel":"وقود","oil":"زيت","water":"ماء","air":"هواء","coolant":"ماء رديتر","electrical":"كهرباء","electronic":"إلكتروني","body":"بودي","chassis":"شاصي","suspension":"تعليق","pedal":"دواسة","pedals":"دواسات","seat":"كرسي","seatbelt":"حزام","belt,":"سير","airbag":"إيرباق","dashboard":"طبلون","console":"كونسول","carpet":"زولية","roof":"سقف","bumper":"صدام","fender":"رفرف","grille":"شبك","spoiler":"جناح","guard":"حماية","shield":"حماية","splash":"رفرف داخلي","liner":"بطانة","insulator":"عازل","damper":"مخمد","buffer":"صدادة","stopper":"صدادة","bumpstop":"صدادة","cushion":"مخدة","rubber":"ربل","plastic":"بلاستيك","metal":"حديد","steel":"حديد","nylon":"نايلون","hexagonal":"سداسي","hexagon":"سداسي","hex":"سداسي","flange":"فلنجة","flat":"مسطح","round":"دائري","combination":"مجموعة","combined":"مجموعة","locking":"قفل","slotted":"مشقوق","head":"رأس","tapping":"تخريم","self":"","and":"و","with":"مع","of":"","for":"","the":"","a":"","to":"","parking":"وقوف","manipulator":"تحكم","distribution":"توزيع","split":"","supply":"تغذية","column":"عمود","keyway":"خابور","power":"","assembly(right)":"","assembly(left)":""
+};
+function arName(en, zh) {
+  let s = String(en || "").trim(); if (!s) return "";
+  const code = (s.match(/^([A-Z]?\d[\dA-Z-]*)\s+/) || [])[1] || "";
+  if (code) s = s.slice(code.length).trim();
+  // ما بين الأقواس (مثل: (rubber) / (sheet metal)) يترجم لحاله ويجي بعد الاسم
+  const pm = s.match(/^(.*?)\s*[(（]([^)）]+)[)）]\s*$/);
+  if (pm && pm[1] && !/^(left|right|lh|rh|front|rear|upper|lower)$/i.test(pm[2].trim())) { const a = arName(pm[1], zh), b = arName(pm[2], ""); return b && b !== pm[2] ? a + " (" + b + ")" : a; }
+  if (/\//.test(s) && !/a\/c/i.test(s) && !PH.some(p => p[0].includes("/") && s.toLowerCase().includes(p[0]))) { const sub = s.split("/").map(x => arName(x.trim(), zh)); return sub.join(" و "); }
+  let t = " " + s.toLowerCase().replace(/[()（）\[\],;:]/g, " ").replace(/\s+/g, " ") + " ";
+  // تصحيحات من الاسم الصيني (أدق من ترجمتهم الإنجليزية)
+  zh = String(zh || "");
+  if (/摆臂/.test(zh) || / pillar (arm |ball |assembly|mount)/.test(t)) t = t.replace(/ pillar arm /g, " control arm ").replace(/ pillar /g, " control arm ");
+  t = t.replace(/ wheel and tire /g, " wheel_tire ").replace(/ wheels? and tyres? /g, " wheel_tire ").replace(/ (combination|combined) /g, " ");
+  if (/球头/.test(zh)) t = t.replace(/ ball joint /g, " ball joint ");
+  // "فلتر - مكيف": كل جزء يترجم لحاله وينضمون بمسافة
+  if (/ - /.test(t)) { const sub = t.split(/ - /).map(x => arName(x.trim(), zh)).filter(Boolean); if (sub.length > 1) return sub.join(" "); }
+  const parts = t.split(/ and | & | with /).map(x => x.trim()).filter(Boolean);
+  const outs = parts.map(p => {
+    let x = " " + p + " "; const tok = []; const pos = [];
+    for (const [k, v] of PH) { const re = new RegExp(" " + k.replace(/[.*+?^${}|\\/]/g, "\\$&") + " ", "g"); x = x.replace(re, () => { tok.push({ i: x.indexOf(" " + k + " "), v }); return " \u0001" + (tok.length - 1) + " "; }); }
+    const words = x.trim().split(" ").filter(Boolean); const seq = [];
+    for (const w of words) {
+      if (w[0] === "\u0001") { seq.push(tok[+w.slice(1)].v); continue; }
+      if (POS[w]) { if (!pos.includes(POS[w])) pos.push(POS[w]); continue; }
+      if (w in W) { if (W[w]) seq.push(W[w]); continue; }
+      if (/^\d+$/.test(w)) { seq.push(w); continue; }
+      seq.push(w.toUpperCase() === w ? w : w);   // كلمة غير معروفة تبقى إنجليزي
+    }
+    let r = seq.reverse();
+    if (r[0] === "نظام" && r.length > 1) r = ["نظام", ...r.slice(1)];
+    // "نظام" تجي أول، وبعدها الباقي
+    const ni = r.indexOf("نظام"); if (ni > 0) { r.splice(ni, 1); r.unshift("نظام"); }
+    return [...r, ...pos].join(" ").replace(/\s+/g, " ").trim();
+  }).filter(Boolean);
+  const out = outs.join(" و ");
+  return /[a-z]{3,}/i.test(out.replace(/[A-Z0-9-]+/g, "")) && !/[\u0600-\u06FF]/.test(out) ? s : out;
+}
+const nm = (en, zh) => LANG === "ar" ? (arName(en, zh) || en || zh) : (en || zh);
+const codeOf = en => ((String(en || "").match(/^([A-Z]?\d[\dA-Z-]*)\s+/) || [])[1] || "");
+
+/* ================= أيقونات المجموعات + صور الأقسام ================= */
+const P_ = 'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+const ICO = [
+  [/power transmission|drive ?line|axle|drive shaft/i, `<circle cx="6" cy="12" r="3"/><circle cx="18" cy="12" r="3"/><path d="M9 12h6M6 9V5M18 9V5M6 15v4M18 15v4"/>`],
+  [/engine|motor/i, `<path d="M4 10h3l2-3h6v3h3v3h2v-2M4 10v6h3l2 2h8v-5M7 7h4"/>`],
+  [/transmission|gearbox|clutch/i, `<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>`],
+  [/chassis/i, `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M12 14.5V20M4 12h5.5M14.5 12H20"/>`],
+  [/exhaust/i, `<path d="M3 15h9a3 3 0 0 0 3-3V9h3a3 3 0 0 1 0 6h-1M3 15v3M21 9h-3"/><path d="M6 19c1-1 2-1 3 0" />`],
+  [/electric|electronic|wiring|lamp|light/i, `<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>`],
+  [/body|door|bumper|trim|interior|seat/i, `<path d="M3 15l2-5c.4-1 1.3-2 2.5-2h9c1.2 0 2.1 1 2.5 2l2 5v3h-3M3 15v3h3M6 18h12M7 8l1.5-3h7L17 8"/><circle cx="7" cy="17" r="1.5"/><circle cx="17" cy="17" r="1.5"/>`],
+  [/cool|radiator/i, `<path d="M12 3v18M5 7l14 10M19 7 5 17"/>`],
+  [/air ?condition|hvac|a\/c|climate/i, `<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.5 4.5 12 6l2.5-1.5M9.5 19.5 12 18l2.5 1.5"/>`],
+  [/brake|abs|ebd/i, `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M6.5 6.5a8 8 0 0 0 0 11"/>`],
+  [/steer/i, `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M4.5 10h5M14.5 10h5M12 14v6"/>`],
+  [/wheel|tire|tyre/i, `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 4v4.5M12 15.5V20M4 12h4.5M15.5 12H20"/>`],
+  [/suspension|shock|strut|subframe|frame/i, `<path d="M12 2v3M12 19v3"/><path d="M8 5h8M8 19h8"/><path d="M9 7l6 2-6 2 6 2-6 2 6 2"/>`],
+  [/seat|interior|instrument|dashboard|console|trim/i, `<path d="M7 3h6l1 9H7zM6 12h10l2 6H6zM8 18v3M16 18v3"/>`],
+  [/lamp|light/i, `<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>`],
+  [/intake|air ?filter|turbo/i, `<path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>`],
+  [/lubric|oil/i, `<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>`],
+  [/ignit|spark/i, `<path d="M10 2h4v4h-4zM9 6h6v4H9zM11 10h2v8l-1 4-1-4z"/>`],
+  [/accessor|tool|jack/i, `<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>`],
+  [/fuel/i, `<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V8l-3-3M8 7h4"/>`]
+];
+const icon = en => { const m = ICO.find(x => x[0].test(en || "")); return `<svg width="26" height="26" viewBox="0 0 24 24" ${P_}>${m ? m[1] : '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>'}</svg>`; };
+const THUMB = {};   // كود القسم ← صورة رسمته
+const NOIMG = {};   // أقسام ما لها رسمة → أيقونة
+function noThumb(code, en) {
+  NOIMG[code] = 1;
+  const el = document.querySelector(`.card[data-t="${CSS.escape(code)}"] .im`);
+  if (el && !el.querySelector("img")) el.innerHTML = icon(en);
+}
+// يجيب صورة لكل قسم: رسمته نفسه، أو أول رسمة من أقسامه الفرعية
+function loadThumbs(list, lv) {
+  prefetch(list.filter(x => !THUMB[x.cata_code] && !NOIMG[x.cata_code] && !x.illustration_img_address).map(x => () => {
+    const en = x.name_en || x.name_zh;
+    const job = String(x.is_last) === "1"
+      ? epc("part", x.cata_code, lv).then(imgOfPart)
+      : epc("cata3", x.cata_code).then(d => { const ch = ((d.data || {}).catalist || []); const leaf = ch.find(y => String(y.is_last) === "1"); return leaf ? epc("part", leaf.cata_code, lv + 1).then(imgOfPart) : (ch.find(y => y.illustration_img_address) || {}).illustration_img_address || ""; });
+    return job.then(f => f ? setThumb(x.cata_code, f) : noThumb(x.cata_code, en), () => noThumb(x.cata_code, en));
+  }));
+}
+const imgOfPart = p => { const d = (p && p.data) || {}; return d.imgaddress || ((d.partlist || []).find(x => x.illustration_img_address) || {}).illustration_img_address || ""; };
+function setThumb(code, file) {
+  if (!file) return; THUMB[code] = file;
+  const el = document.querySelector(`.card[data-t="${CSS.escape(code)}"] .im`);
+  if (!el || el.querySelector("img")) return;
+  el.innerHTML = `<img src="${esc(imgSrc(file))}" data-alt="${esc(imgAlt(file))}" alt="">`;
+  const g = el.closest(".grid"); if (g) g.classList.remove("compact");
+}
+
+/* ================= دخول ================= */
+function showLogin() { $("login").hidden = false; $("app").hidden = true; $("code").focus(); }
+function showApp(s) { $("login").hidden = true; $("app").hidden = false; $("brName").textContent = s.branch; hist(); welcome(); setLang(LANG, true); $("vin").focus(); }
+async function login() {
+  const code = $("code").value.trim().toUpperCase(); if (!code) return;
+  $("loginErr").textContent = ""; $("loginBtn").disabled = true;
+  try {
+    const d = await (await fetch(API + "/branch-login?code=" + encodeURIComponent(code))).json();
+    const b = (Array.isArray(d) ? d[0] : d) || {};
+    if (!b.branch) { $("loginErr").textContent = "الرمز غير صحيح أو موقوف"; return; }
+    const s = { code, branch: b.branch }; st.set("armadBranch", s); showApp(s);
+  } catch (e) { $("loginErr").textContent = "تعذر الاتصال بالخادم"; }
+  finally { $("loginBtn").disabled = false; }
+}
+$("loginBtn").onclick = login; $("code").onkeydown = e => { if (e.key === "Enter") login(); };
+$("logout").onclick = () => { localStorage.removeItem("armadBranch"); showLogin(); };
+const key = () => (st.get("armadBranch", {}) || {}).code || "";
+
+function setLang(l, quiet) {
+  LANG = l; st.set("epcLang", l);
+  document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("on", b.dataset.l === l));
+  if (quiet) return;
+  if (S.parts) drawParts(); else if (S.path.length) drawCats();
+}
+document.querySelector(".seg").onclick = e => { const b = e.target.closest("[data-l]"); if (b) setLang(b.dataset.l); };
+
+function hist() {
+  const h = st.get("epcHist", []);
+  $("hist").innerHTML = h.length ? h.map(x => `<button data-v="${esc(x.vin)}"><span class="v">${esc(x.vin)}</span><span class="c">${esc(x.car || "")}</span></button>`).join("") : `<div class="empty">لا يوجد بحث سابق</div>`;
+}
+$("hist").onclick = e => { const b = e.target.closest("[data-v]"); if (b) { $("vin").value = b.dataset.v; query(); } };
+
+/* ================= الاتصال + التحميل المسبق ================= */
+const MEM = new Map();
+function epc(step, code = "", level = "") {
+  const k = [S.vin, step, code].join("|");
+  if (MEM.has(k)) return MEM.get(k);
+  const p = new URLSearchParams({ vin: S.vin, step, code, level, key: key() });
+  const pr = fetch(API + "/epc?" + p).then(r => r.json()).then(d => {
+    if (String(d.code) !== "1") throw new Error(d.msg || "no data");
+    if (d.epc) S.epc = d.epc;
+    return d;
+  });
+  MEM.set(k, pr); pr.catch(() => MEM.delete(k));
+  return pr;
+}
+let PQ = [], PN = 0, PGEN = 0;
+function prefetch(jobs, add) { if (!add) { PGEN++; PQ = []; } const g = PGEN; PQ.push(...jobs.map(j => [g, j])); for (let i = 0; i < 4; i++) pump(); }
+function pump() {
+  if (PN >= 4 || !PQ.length) return;
+  const [g, j] = PQ.shift(); if (g !== PGEN) return pump();
+  PN++; Promise.resolve().then(j).catch(() => {}).finally(() => { PN--; pump(); });
+}
+function preImg(f) { if (f) { const i = new Image(); i.src = imgSrc(f); } }
+const later = (t, ms = 160) => setTimeout(() => loading(t), ms);
+
+/* ================= شاشات ================= */
+function welcome() {
+  $("crumbs").innerHTML = ""; $("nav").hidden = true; $("car").hidden = true;
+  $("view").innerHTML = `<div class="welcome">
+    <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 17h14M6 17l1.5-5h9L18 17M7.5 12 9 8h6l1.5 4"/><circle cx="8" cy="17.5" r="1.5"/><circle cx="16" cy="17.5" r="1.5"/></svg>
+    <h2>ابحث برقم الهيكل</h2><div>اكتب رقم الهيكل (VIN) في الأعلى لعرض كتالوج الوكالة الخاص بالسيارة.</div></div>`;
+}
+function loading(t) { $("view").innerHTML = `<div class="load"><span class="spin"></span>${esc(t)}</div>`; }
+function fail(t) { $("view").innerHTML = `<div class="welcome"><h2>${esc(t)}</h2></div>`; }
+
+async function query() {
+  const v = $("vin").value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/[IOQ]/g, "").slice(0, 17);
+  $("vin").value = v;
+  if (v.length !== 17) { toast("رقم الهيكل لازم يكون 17 خانة"); $("vin").focus(); return; }
+  $("go").disabled = true; MEM.clear(); PGEN++; PQ = [];
+  S = { vin: v, epc: "", path: [], parts: null, sel: null, showAll: false, img: 0, q: "", z: 1 };
+  $("nav").hidden = true; $("crumbs").innerHTML = "";
+  loading("جاري التعرف على السيارة…");
+  const old = st.get("epcHist", []).find(x => x.vin === v);
+  if (old && old.info) drawCar(old.info);
+  try {
+    const vm = VDS.find(x => v.startsWith(x[0]));
+    const dec = fetch(API + "/parts-search?" + new URLSearchParams({ vin: v, q: "", brand: "", model: vm ? vm[1] : "", year: "", sec: "", key: key() })).then(x => x.json()).catch(() => []);
+    const first = epc("cata1").catch(async e => { if (e.message !== "need_decode") throw e; await dec; MEM.clear(); return epc("cata1"); });
+    first.catch(() => {});
+    dec.then(r => {
+      const rows = Array.isArray(r) ? r : (r.data || []);
+      const ci = (rows.find(x => x && x.car_info) || {}).car_info || null;
+      const info = ci ? { car: [ci.brand, ci.series || ci.model].filter(Boolean).join(" "), year: ci.model_year || ci.year_from_vin || "", eng: ci.engine_size || "", tr: ci.transmission || "" } : (rows[0] && rows[0].vin_model ? { car: rows[0].vin_model } : null);
+      if (info && S.vin === v) { drawCar(info); const h = st.get("epcHist", []).map(x => x.vin === v ? { ...x, car: [info.car, info.year].filter(Boolean).join(" "), info } : x); st.set("epcHist", h); hist(); }
+    });
+    const d = await first;
+    const h = st.get("epcHist", []); const prev = h.find(x => x.vin === v) || {};
+    st.set("epcHist", [{ ...prev, vin: v }, ...h.filter(x => x.vin !== v)].slice(0, 10)); hist();
+    S.path = [{ level: 1, name: "", list: d.data.catalist || [] }];
+    drawNav(); drawCats();
+    prefetch(S.path[0].list.filter(c => String(c.is_last) !== "1").map(c => () => epc("cata2", c.cata_code)));
+  } catch (e) {
+    fail(e.message === "need_decode" ? "تعذر فك رقم الهيكل — تأكد من الرقم" : e.message === "bad_key" ? "رمز الفرع غير صالح، سجّل دخول من جديد" : "لا يوجد كتالوج لهذه السيارة، أو حدث خطأ في الاتصال");
+  } finally { $("go").disabled = false; }
+}
+$("go").onclick = query; $("vin").onkeydown = e => { if (e.key === "Enter") query(); };
+
+function drawCar(i) {
+  $("car").hidden = false;
+  const kv = (k, v) => v ? `<div class="kv"><span>${k}</span><b>${esc(v)}</b></div>` : "";
+  $("car").innerHTML = `<div class="nm ltr">${esc(i.car || "")}</div>${kv("سنة الصنع", i.year)}${kv("المحرك", i.eng)}${kv("ناقل الحركة", i.tr)}<div class="kv"><span>رقم الهيكل</span><b class="mono ltr">${esc(S.vin)}</b></div>`;
+}
+
+/* ================= المجموعات ================= */
+function drawNav() {
+  const top = S.path[0], sel = S.path[1] ? S.path[1].from : null;
+  $("nav").hidden = false;
+  $("navList").innerHTML = top.list.map(c => {
+    const en = c.name_en || c.name_zh || ""; const cd = codeOf(en);
+    return `<button data-c="${esc(c.cata_code)}" class="${sel === c.cata_code ? "on" : ""} ${fit(c) ? "" : "nf"}"><span class="cd">${esc(cd)}</span>${esc(nm(en, c.name_zh).replace(cd, "").trim())}</button>`;
+  }).join("");
+}
+function crumbs() {
+  const items = S.path.slice(1).map((p, i) => `<button data-i="${i + 1}">${esc(nm(p.name, p.zh))}</button>`);
+  $("crumbs").innerHTML = `<button data-i="0">الكتالوج</button>` + items.map(x => " / " + x).join("") + (S.parts ? ` / <b>${esc(nm(S.parts.name, S.parts.zh))}</b>` : "");
+}
+$("crumbs").onclick = e => { const b = e.target.closest("[data-i]"); if (!b) return; S.path = S.path.slice(0, +b.dataset.i + 1); S.parts = null; drawNav(); drawCats(); };
+
+function drawCats() {
+  crumbs();
+  if (S.path.length < 2) {
+    $("view").innerHTML = `<div class="head"><h2>اختر مجموعة<small>${S.path[0].list.length} مجموعات رئيسية</small></h2></div>
+      <div class="grid ${S.path[0].list.some(c => c.illustration_img_address) ? "" : "compact"}" style="margin-top:12px">${S.path[0].list.map(c => card(c, "c")).join("")}</div>`;
+    return;
+  }
+  const cur = S.path[S.path.length - 1];
+  setTimeout(() => loadThumbs(cur.list, cur.level), 0);
+  $("view").innerHTML = `<div class="head"><h2>${esc(nm(cur.name, cur.zh))}<small>${cur.list.length} قسم</small></h2></div>
+    <div class="grid ${cur.list.some(c => c.illustration_img_address || THUMB[c.cata_code]) || cur.list.some(c => String(c.is_last) === "1") ? "" : "compact"}" style="margin-top:12px">${cur.list.map(c => card(c, "t")).join("") || `<div class="welcome">لا توجد أقسام</div>`}</div>`;
+}
+function card(c, kind) {
+  const en = c.name_en || c.name_zh || ""; const cd = codeOf(en);
+  const f = c.illustration_img_address || THUMB[c.cata_code];
+  const im = f ? `<img src="${esc(imgSrc(f))}" data-alt="${esc(imgAlt(f))}" loading="lazy" alt="">`
+    : kind === "c" || NOIMG[c.cata_code] ? icon(en) : `<span class="spin" style="width:14px;height:14px;opacity:.5"></span>`;
+  return `<button class="card ${fit(c) ? "" : "nf"}" data-${kind}="${esc(c.cata_code)}"><div class="im">${im}</div><div class="tx"><b>${esc(nm(en, c.name_zh).replace(cd, "").trim())}</b><small>${esc(cd ? cd + " · " : "")}${esc(en.replace(cd, "").trim())}</small></div></button>`;
+}
+async function openCat(c, level) {
+  if (!c) return;
+  if (String(c.is_last) === "1") return openParts(c, level);
+  const t = later("جاري تحميل الأقسام…");
+  try {
+    const d = await epc(level === 1 ? "cata2" : "cata3", c.cata_code); clearTimeout(t);
+    S.path = S.path.slice(0, level); S.path.push({ level: level + 1, name: c.name_en || c.name_zh, zh: c.name_zh, from: c.cata_code, list: d.data.catalist || [] });
+    S.parts = null; drawNav(); drawCats(); window.scrollTo(0, 0);
+
+  } catch (e) { clearTimeout(t); fail("لا توجد بيانات لهذا القسم"); }
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-c]"); if (a) { const c = S.path[0].list.find(x => x.cata_code === a.dataset.c); S.path = S.path.slice(0, 1); S.parts = null; return openCat(c, 1); }
+  const t = e.target.closest("[data-t]"); if (t && !S.parts) { const cur = S.path[S.path.length - 1]; return openCat(cur.list.find(x => x.cata_code === t.dataset.t), cur.level); }
+});
+
+/* ================= الرسمة والقطع ================= */
+async function openParts(c, level) {
+  const t = later("جاري تحميل الرسمة والقطع…");
+  try {
+    const d = await epc("part", c.cata_code, level); clearTimeout(t);
+    const hs = d.data.all_img_hotspots, list = d.data.partlist || [];
+    const imgs = (Array.isArray(hs) ? hs : hs ? [hs] : []).map(x => x && (x.img_hotspots || x)).filter(x => x && x.img_name);
+    const main = d.data.imgaddress || (list.find(p => p.illustration_img_address) || {}).illustration_img_address;
+    if (!imgs.length && main) imgs.push({ img_name: main, hotspots: [] });
+    S.parts = { name: c.name_en || c.name_zh, zh: c.name_zh, list, imgs, ours: d.ours || {} };
+    S.sel = null; S.img = 0; S.q = ""; S.z = 1; drawParts(); window.scrollTo(0, 0);
+  } catch (e) { clearTimeout(t); fail("لا توجد قطع لهذا القسم"); }
+}
+const inStock = o => o && o.url && !(o.qty !== null && o.qty !== undefined && o.qty !== "" && +o.qty <= 0);
+function drawParts() {
+  crumbs();
+  const P = S.parts, im = P.imgs[S.img] || {};
+  const W0 = +im.img_width || 0, H0 = +im.img_height || 0;
+  const hs = (Array.isArray(im.hotspots) ? im.hotspots : []).map(h => `<button class="hs ${String(h.callout) === String(S.sel) ? "on" : ""}" data-h="${esc(h.callout)}" title="${esc(h.callout)}" style="left:${W0 ? (+h.topleft_x / W0 * 100) : 0}%;top:${H0 ? (+h.topleft_y / H0 * 100) : 0}%"></button>`).join("");
+  const pic = `<div class="box pic">
+      <div class="pbar">
+        ${P.imgs.length > 1 ? P.imgs.map((x, i) => `<button class="ib ${i === S.img ? "on" : ""}" data-img="${i}">${i + 1}</button>`).join("") : ""}
+        <span class="sp"></span>
+        <button class="ib" data-z="-" title="تصغير">−</button><span class="zoom" id="zl">${Math.round(S.z * 100)}%</span><button class="ib" data-z="+" title="تكبير">+</button>
+        <button class="ib" data-z="0" title="ملء الإطار"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        ${im.img_name ? `<button class="ib" data-open="1" title="فتح بحجم كامل"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-8 8M10 20H4v-6"/></svg></button>` : ""}
+      </div>
+      <div class="vp" id="vp">${im.img_name ? `<div class="stage" id="stage" style="width:${S.z * 100}%"><img id="dimg" draggable="false" src="${esc(imgSrc(im.img_name))}" data-alt="${esc(imgAlt(im.img_name))}" alt="">${hs}</div>` : `<div class="noimg">لا توجد رسمة لهذا القسم</div>`}</div>
+    </div>`;
+  $("view").innerHTML = `<div class="head"><h2>${esc(nm(P.name, P.zh).replace(codeOf(P.name), "").trim())}<small class="ltr" style="text-align:right">${esc(P.name)}</small></h2></div>
+    <div class="diag" style="margin-top:12px">${pic}
+      <div class="box tbox">
+        <div class="tbar">
+          <input class="inp" id="tq" placeholder="بحث في القطع أو رقم الوكالة" value="${esc(S.q)}">
+          <label><input type="checkbox" id="all" ${S.showAll ? "checked" : ""}> عرض غير المطابقة</label>
+          <span class="cnt" id="cnt"></span>
+        </div>
+        <div class="tw" id="tw"></div>
+      </div>
+    </div>`;
+  drawTable();
+  $("all").onchange = e => { S.showAll = e.target.checked; drawTable(); };
+  $("tq").oninput = e => { S.q = e.target.value; drawTable(); };
+  bindPan();
+}
+function drawTable() {
+  const P = S.parts, q = S.q.trim().toLowerCase();
+  const rows = P.list.filter(p => (S.showAll || fit(p)) && (!q || [p.callout, p.partnumber, p.partnumber_original, p.name_en, arName(p.name_en, p.name_zh)].join(" ").toLowerCase().includes(q)));
+  const hasQty = rows.some(p => String(p.qty ?? "").trim() !== "");
+  const inCnt = rows.filter(p => inStock((P.ours[pnKey(p.partnumber)] || [])[0])).length;
+  $("cnt").textContent = `${rows.length} قطعة · ${inCnt} متوفرة`;
+  const body = rows.map(p => {
+    const ours = P.ours[pnKey(p.partnumber)] || [], best = ours[0], on = String(p.callout) === String(S.sel);
+    const en = p.name_en || p.std_name_en || p.name_zh || "";
+    const title = LANG === "ar" ? (arName(en, p.name_zh) || en) : en;
+    const stock = best ? (inStock(best) ? `<span class="stk in"><i></i>متوفر${best.qty ? " · " + esc(best.qty) : ""}</span>` : `<span class="stk out"><i></i>نفد</span>`) : `<span class="stk out">غير متوفر</span>`;
+    const main = `<tr class="row ${on ? "on" : ""} ${fit(p) ? "" : "nf"}" data-n="${esc(p.callout)}">
+      <td class="no"><span>${esc(p.callout)}</span></td>
+      <td class="pn"><b>${esc(title)}</b>${LANG === "ar" ? `<span class="en">${esc(en)}</span>` : ""}${p.replacement ? `<span class="rep">بديل الوكالة: ${esc(p.replacement)}</span>` : ""}${ours.length > 1 ? `<span class="alts">${ours.length} خيارات في المتجر</span>` : ""}</td>
+      <td class="oem mono">${esc(p.partnumber_original || p.partnumber)}</td>
+      ${hasQty ? `<td>${esc(p.qty)}</td>` : ""}
+      <td>${best ? `<span class="q ${/أصلي|وكالة/.test(best.q || "") ? "g" : ""}">${esc(best.q || "")}</span>` : ""}</td>
+      <td class="price">${best && best.price ? Number(best.price).toFixed(2) + " <small>ر.س</small>" : ""}<div>${stock}</div></td></tr>`;
+    const alts = on ? ours.map(o => `<tr class="alt"><td></td>
+      <td colspan="2">${o.url ? `<a href="${STORE + encodeURIComponent(o.url)}" target="_blank" rel="noopener">${esc(o.name)}</a>` : esc(o.name)}<div class="mono" style="color:var(--mut);direction:ltr;text-align:right">${esc(o.sku || o.oem)}</div></td>
+      ${hasQty ? "<td></td>" : ""}<td><span class="q ${/أصلي|وكالة/.test(o.q || "") ? "g" : ""}">${esc(o.q || "")}</span></td>
+      <td class="price">${o.price ? Number(o.price).toFixed(2) + " <small>ر.س</small>" : ""}<div>${inStock(o) ? `<span class="stk in"><i></i>متوفر${o.qty ? " · " + esc(o.qty) : ""}</span>` : `<span class="stk out"><i></i>نفد</span>`}</div></td></tr>`).join("") : "";
+    return main + alts;
+  }).join("");
+  $("tw").dir = LANG === "en" ? "ltr" : "rtl";
+  $("tw").innerHTML = `<table><thead><tr><th>#</th><th>القطعة</th><th>رقم الوكالة</th>${hasQty ? "<th>الكمية</th>" : ""}<th>الجودة</th><th>السعر / المخزون</th></tr></thead>
+    <tbody>${body || `<tr><td colspan="6" style="text-align:center;color:var(--mut);padding:30px">لا توجد قطع</td></tr>`}</tbody></table>`;
+}
+function select(n, fromPic) {
+  S.sel = String(S.sel) === String(n) ? null : n;
+  drawTable();
+  document.querySelectorAll(".hs").forEach(b => b.classList.toggle("on", String(b.dataset.h) === String(S.sel)));
+  if (fromPic && S.sel !== null) { const tr = document.querySelector(`tr.row[data-n="${CSS.escape(String(n))}"]`); if (tr) tr.scrollIntoView({ block: "center", behavior: "smooth" }); }
+}
+function setZoom(z) {
+  S.z = Math.max(1, Math.min(4, z));
+  const sg = $("stage"); if (sg) sg.style.width = S.z * 100 + "%";
+  const zl = $("zl"); if (zl) zl.textContent = Math.round(S.z * 100) + "%";
+}
+function bindPan() {
+  const vp = $("vp"); if (!vp) return;
+  let d = null;
+  vp.onmousedown = e => { if (e.target.closest(".hs")) return; d = { x: e.clientX, y: e.clientY, l: vp.scrollLeft, t: vp.scrollTop, m: 0 }; vp.classList.add("drag"); };
+  window.onmousemove = e => { if (!d) return; d.m = 1; vp.scrollLeft = d.l - (e.clientX - d.x); vp.scrollTop = d.t - (e.clientY - d.y); };
+  window.onmouseup = () => { d = null; vp.classList.remove("drag"); };
+  vp.onwheel = e => { if (!e.ctrlKey) return; e.preventDefault(); setZoom(S.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15)); };
+}
+$("view").addEventListener("click", e => {
+  if (!S.parts) return;
+  const z = e.target.closest("[data-z]"); if (z) { setZoom(z.dataset.z === "0" ? 1 : S.z * (z.dataset.z === "+" ? 1.25 : 0.8)); return; }
+  if (e.target.closest("[data-open]")) { const i = $("dimg"); if (i) window.open(i.currentSrc || i.src, "_blank"); return; }
+  const i = e.target.closest("[data-img]"); if (i) { S.img = +i.dataset.img; S.z = 1; drawParts(); return; }
+  const h = e.target.closest("[data-h]"); if (h) { select(h.dataset.h, true); return; }
+  if (e.target.closest("a")) return;
+  const r = e.target.closest("tr.row"); if (r) select(r.dataset.n, false);
+});
+
+const s = st.get("armadBranch", null); s ? showApp(s) : showLogin();
+}
+</script>
+</body>
+</html>
