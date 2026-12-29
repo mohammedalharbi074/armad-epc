@@ -429,7 +429,7 @@ function welcome() {
     <h2>ابحث برقم الهيكل</h2><div>اكتب رقم الهيكل (VIN) في الأعلى لعرض كتالوج الوكالة الخاص بالسيارة.</div></div>`;
 }
 function loading(t) { $("view").innerHTML = `<div class="load"><span class="spin"></span>${esc(t)}</div>`; }
-function fail(t) { $("view").innerHTML = `<div class="welcome"><h2>${esc(t)}</h2></div>`; }
+function fail(t) { $("view").innerHTML = `<div class="welcome"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><h2>${esc(t)}</h2><div>جرّب رقم هيكل آخر، أو ابحث عن القطعة من المتجر.</div></div>`; }
 
 async function query() {
   const v = $("vin").value.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/[IOQ]/g, "").slice(0, 17);
@@ -456,6 +456,7 @@ async function query() {
     const h = st.get("epcHist", []); const prev = h.find(x => x.vin === v) || {};
     st.set("epcHist", [{ ...prev, vin: v }, ...h.filter(x => x.vin !== v)].slice(0, 10)); hist();
     S.path = [{ level: 1, name: "", list: d.data.catalist || [] }];
+    if (!S.path[0].list.length) { $("nav").hidden = true; fail("لا يوجد كتالوج وكالة لهذه السيارة عند 17vin حالياً"); return; }
     drawNav(); drawCats();
     prefetch(S.path[0].list.filter(c => String(c.is_last) !== "1").map(c => () => epc("cata2", c.cata_code)));
   } catch (e) {
