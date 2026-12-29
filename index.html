@@ -164,6 +164,11 @@
   .toast{position:fixed;bottom:18px;inset-inline-start:50%;transform:translateX(50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
   .toast.show{opacity:1}
 
+  .tp{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .tp textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;background:var(--inp);color:var(--ink);padding:10px;font:13px/1.6 var(--mono);direction:ltr}
+  .tp table td,.tp table th{font-size:12.5px}
+  .tp .ok{color:var(--ok);font-weight:600}.tp .bad2{color:var(--bad);font-weight:600}.tp .wa{color:var(--warn);font-weight:600}
+  .tp pre{white-space:pre-wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px;max-height:260px;overflow:auto;font:12px/1.6 var(--mono);direction:ltr;text-align:left}
   @media (max-width:1100px){.diag{grid-template-columns:minmax(0,1fr)}.pic{position:static}.vp{height:420px}.tw{max-height:none}}
   @media (max-width:820px){
     .body{grid-template-columns:minmax(0,1fr);padding:10px 10px 20px;gap:10px;align-content:start}
@@ -417,7 +422,7 @@ async function login() {
     const d = await (await fetch(API + "/branch-login?code=" + encodeURIComponent(code))).json();
     const b = (Array.isArray(d) ? d[0] : d) || {};
     if (!b.branch) { $("loginErr").textContent = "الرمز غير صحيح أو موقوف"; return; }
-    const s = { code, branch: b.branch }; st.set("armadBranch", s); showApp(s);
+    const s = { code, branch: b.branch }; st.set("armadBranch", s); showApp(s); if (location.hash === "#test") showTest();
   } catch (e) { $("loginErr").textContent = "تعذر الاتصال بالخادم"; }
   finally { $("loginBtn").disabled = false; }
 }
@@ -742,7 +747,82 @@ $("view").addEventListener("click", e => {
   const r = e.target.closest("tr.row"); if (r) select(r.dataset.n, false);
 });
 
+/* ================= صفحة الاختبار (#test) ================= */
+async function rawEpc(vin, step, code = "", level = "") {
+  const p = new URLSearchParams({ vin, step, code, level, key: key() });
+  const d = await (await fetch(API + "/epc?" + p)).json();
+  if (String(d.code) !== "1") throw new Error(d.msg || "no data");
+  return d;
+}
+function imgCheck(src) {
+  return new Promise(res => { const i = new Image(); const t = setTimeout(() => res("timeout"), 15000);
+    i.onload = () => { clearTimeout(t); res(i.naturalWidth === 233 && i.naturalHeight === 244 ? "placeholder" : "ok"); };
+    i.onerror = () => { clearTimeout(t); res("error"); }; i.src = src; });
+}
+async function testImg(epcName, f) {
+  const old = S.epc; S.epc = epcName;
+  const a = imgSrc(f), b = imgAlt(f); S.epc = old;
+  let r = await imgCheck(a); if (r !== "ok") { const r2 = await imgCheck(b); if (r2 === "ok") r = "ok (fallback)"; else r = r + " / " + r2; }
+  return r;
+}
+const latinLeft = (en, zh) => { const a = arName(en, zh).replace(/\u2066\([^)]*\)\u2069/g, "").replace(/\b[A-Z0-9][A-Z0-9.\-/]*\b/g, ""); return /[a-z]{3,}/i.test(a) ? arName(en, zh) : ""; };
+async function runTests(vins, out, log) {
+  const rows = [], untr = new Map();
+  const note = (en, zh) => { const l = latinLeft(en, zh); if (l && !untr.has(en)) untr.set(en, l); };
+  for (const vin of vins) {
+    const r = { vin, car: "", epc: "", groups: 0, subs: 0, parts: 0, ours: 0, imgs: [], err: "" };
+    rows.push(r); paint();
+    try {
+      const vm = VDS.find(x => vin.startsWith(x[0]));
+      const dec = await fetch(API + "/parts-search?" + new URLSearchParams({ vin, q: "", brand: "", model: vm ? vm[1] : "", year: "", sec: "", key: key() })).then(x => x.json()).catch(() => []);
+      const drows = Array.isArray(dec) ? dec : (dec.data || []);
+      const ci = (drows.find(x => x && x.car_info) || {}).car_info || null;
+      r.car = carName(ci, (drows.find(x => x && x.vin_model) || {}).vin_model || "", vin) + " " + (vinYear(vin) || "");
+      const d1 = await rawEpc(vin, "cata1"); r.epc = d1.epc || "";
+      const g = d1.data.catalist || []; r.groups = g.length; g.forEach(x => note(x.name_en, x.name_zh)); paint();
+      for (const grp of g.slice(0, 3)) {
+        if (String(grp.is_last) === "1") continue;
+        const d2 = await rawEpc(vin, "cata2", grp.cata_code); const subs = d2.data.catalist || []; r.subs += subs.length; subs.forEach(x => note(x.name_en, x.name_zh));
+        for (const sg of subs.slice(0, 2)) {
+          let leaf = sg, lv = 2;
+          if (String(sg.is_last) !== "1") { const d3 = await rawEpc(vin, "cata3", sg.cata_code); const c3 = d3.data.catalist || []; c3.forEach(x => note(x.name_en, x.name_zh)); leaf = c3.find(x => String(x.is_last) === "1"); lv = 3; if (!leaf) continue; }
+          const dp = await rawEpc(vin, "part", leaf.cata_code, lv); const pl = dp.data.partlist || [];
+          r.parts += pl.length; r.ours += Object.keys(dp.ours || {}).length; pl.forEach(x => note(x.name_en || x.std_name_en, x.name_zh));
+          const f = imgOfPart(dp); if (f) r.imgs.push(await testImg(r.epc, f)); else r.imgs.push("no image");
+          paint();
+        }
+      }
+    } catch (e) { r.err = e.message; }
+    paint();
+  }
+  function paint() {
+    out.innerHTML = `<table><thead><tr><th>رقم الهيكل</th><th>السيارة</th><th>epc</th><th>مجموعات</th><th>أقسام</th><th>قطع</th><th>مطابق بالمتجر</th><th>الرسومات</th><th>الحالة</th></tr></thead><tbody>${rows.map(r => {
+      const imgsOk = r.imgs.filter(x => x.startsWith("ok")).length;
+      const st = r.err ? `<span class="bad2">${esc(r.err)}</span>` : !r.groups ? `<span class="wa">ما فيه كتالوج</span>` : r.imgs.length && !imgsOk ? `<span class="bad2">الرسومات ما تطلع</span>` : `<span class="ok">تمام</span>`;
+      return `<tr><td class="mono ltr">${esc(r.vin)}</td><td>${esc(r.car)}</td><td class="mono">${esc(r.epc)}</td><td>${r.groups}</td><td>${r.subs}</td><td>${r.parts}</td><td>${r.ours}</td><td class="mono" style="font-size:11px">${esc(r.imgs.join(", "))}</td><td>${st}</td></tr>`; }).join("")}</tbody></table>`;
+    log.textContent = untr.size ? [...untr].map(([en, ar]) => en + "  =>  " + ar).join("\n") : "كل الأسماء مترجمة ✓";
+  }
+}
+function showTest() {
+  $("nav").hidden = true; $("car").hidden = true; $("crumbs").innerHTML = "";
+  const h = st.get("epcHist", []).map(x => x.vin).join("\n");
+  $("view").innerHTML = `<div class="tp"><h2 style="margin:0;font-size:17px">اختبار السيارات</h2>
+    <div style="color:var(--mut);font-size:13px">حط رقم هيكل في كل سطر (رقم لكل ماركة يكفي). استخدم أرقام انبحثت قبل عشان ما تنحسب عليك مرة ثانية.</div>
+    <textarea id="tv">${esc(h)}</textarea>
+    <div><button class="btn" id="tgo">ابدأ الاختبار</button></div>
+    <div class="tw" id="tout"></div>
+    <div><b style="font-size:13px">أسماء باقية بالإنجليزي (انسخها وأرسلها):</b><pre id="tlog">—</pre><button class="btn ghost" id="tcopy">نسخ النتائج</button></div></div>`;
+  $("tgo").onclick = async () => {
+    const vins = [...new Set($("tv").value.toUpperCase().split(/[^A-Z0-9]+/).filter(v => v.length === 17))];
+    if (!vins.length) return toast("ما فيه أرقام هيكل صحيحة");
+    $("tgo").disabled = true; await runTests(vins, $("tout"), $("tlog")); $("tgo").disabled = false; toast("خلص الاختبار");
+  };
+  $("tcopy").onclick = () => { const txt = $("tout").innerText + "\n\n" + $("tlog").textContent; navigator.clipboard.writeText(txt).then(() => toast("انسخت ✓"), () => toast("ما قدرت أنسخ")); };
+}
+window.addEventListener("hashchange", () => { if (location.hash === "#test" && !$("app").hidden) showTest(); });
+
 const s = st.get("armadBranch", null); s ? showApp(s) : showLogin();
+if (s && location.hash === "#test") showTest();
 }
 </script>
 </body>
