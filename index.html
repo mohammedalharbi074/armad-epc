@@ -272,11 +272,25 @@ const pnKey = s => String(s || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
 const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("show"), 2200); };
 const viaProxy = f => API + "/epc-img?epc=" + encodeURIComponent(S.epc) + "&f=" + encodeURIComponent(f);
 const inSpace = f => SPACE + encodeURIComponent(EPC_DIR[S.epc] || S.epc) + "/" + String(f).split("/").map(encodeURIComponent).join("/");
-const imgSrc = f => ONLINE.test(S.epc) ? viaProxy(f) : inSpace(f);
-const imgAlt = f => ONLINE.test(S.epc) ? (location.protocol === "https:" ? inSpace(f) : IMG + encodeURIComponent(S.epc) + "/" + f) : (location.protocol === "https:" ? viaProxy(f) : IMG + encodeURIComponent(S.epc) + "/" + f);
+// أسماء الصور في ملفات 17vin تختلف أحياناً عن اسمها في الـ API (حروف كبيرة/صغيرة، jpg/png)
+function nameVariants(f) {
+  f = String(f || ""); const m = f.match(/^(.*\/)?([^/]+?)(\.[a-z0-9]+)?$/i) || [, "", f, ""];
+  const dir = m[1] || "", base = m[2], ext = m[3] || "";
+  const swap = /\.jpe?g$/i.test(ext) ? ".png" : /\.png$/i.test(ext) ? ".jpg" : ".png";
+  const B = base.toUpperCase(), l = base.toLowerCase();
+  return [...new Set([base + ext, B + ext, base + swap, B + swap, l + ext, l + swap].map(x => dir + x))];
+}
+function imgCands(f) {
+  const web = location.protocol === "https:" ? viaProxy(f) : IMG + encodeURIComponent(S.epc) + "/" + f;
+  if (ONLINE.test(S.epc)) return [web];
+  return [...nameVariants(f).map(inSpace), web];
+}
+const imgSrc = f => imgCands(f)[0];
+const imgAlt = f => imgCands(f).slice(1).join("\n");
 document.addEventListener("error", e => {
   const i = e.target; if (i.tagName !== "IMG") return;
-  if (i.dataset.alt && !i.dataset.tried) { i.dataset.tried = 1; i.src = i.dataset.alt; return; }
+  const rest = (i.dataset.alt || "").split("\n").filter(Boolean);
+  if (rest.length) { i.dataset.alt = rest.slice(1).join("\n"); i.src = rest[0]; return; }
   const c = i.closest(".card"); if (c) { const t = c.dataset.t || c.dataset.c; const nmEl = c.querySelector("small"); NOIMG[t] = 1; delete THUMB[t]; i.parentNode.innerHTML = icon(nmEl ? nmEl.textContent : ""); }
 }, true);
 
@@ -773,9 +787,10 @@ function imgCheck(src) {
 }
 async function testImg(epcName, f) {
   const old = S.epc; S.epc = epcName;
-  const a = imgSrc(f), b = imgAlt(f); S.epc = old;
-  let r = await imgCheck(a); if (r !== "ok") { const r2 = await imgCheck(b); if (r2 === "ok") r = "ok (fallback)"; else r = r + " / " + r2; }
-  return r;
+  const cands = imgCands(f); S.epc = old;
+  let last = "";
+  for (let k = 0; k < cands.length; k++) { const r = await imgCheck(cands[k]); if (r === "ok") return k ? "ok (" + (k + 1) + ")" : "ok"; last = r; }
+  return "missing / " + last;
 }
 const latinLeft = (en, zh) => { const a = arName(en, zh).replace(/\u2066\([^)]*\)\u2069/g, "").replace(/\b[A-Z0-9][A-Z0-9.\-/]*\b/g, ""); return /[a-z]{3,}/i.test(a) ? arName(en, zh) : ""; };
 async function runTests(vins, out, log) {
