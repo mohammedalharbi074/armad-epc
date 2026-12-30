@@ -704,6 +704,7 @@ function drawParts() {
       <div class="box tbox">
         <div class="tbar">
           <input class="inp" id="tq" placeholder="بحث في القطع أو رقم الوكالة" value="${esc(S.q)}">
+          <div class="seg" id="tf">${[["all", "الكل"], ["have", "موجود بالمتجر"], ["miss", "غير موجود"]].map(([k, t]) => `<button data-f="${k}" class="${(S.f || "all") === k ? "on" : ""}">${t}</button>`).join("")}</div>
           <label><input type="checkbox" id="all" ${S.showAll ? "checked" : ""}> عرض غير المطابقة</label>
           <span class="cnt" id="cnt"></span>
         </div>
@@ -713,14 +714,17 @@ function drawParts() {
   drawTable();
   $("all").onchange = e => { S.showAll = e.target.checked; drawTable(); };
   $("tq").oninput = e => { S.q = e.target.value; drawTable(); };
+  $("tf").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; S.f = b.dataset.f; document.querySelectorAll("#tf button").forEach(x => x.classList.toggle("on", x === b)); drawTable(); };
   bindPan();
 }
 function drawTable() {
   const P = S.parts, q = S.q.trim().toLowerCase();
-  const rows = P.list.filter(p => (S.showAll || fit(p)) && (!q || [p.callout, p.partnumber, p.partnumber_original, p.name_en, arName(p.name_en, p.name_zh)].join(" ").toLowerCase().includes(q)));
+  const F = S.f || "all";
+  const rows = P.list.filter(p => (S.showAll || fit(p)) && (F === "all" || (F === "have") === !!(P.ours[pnKey(p.partnumber)] || []).length) && (!q || [p.callout, p.partnumber, p.partnumber_original, p.name_en, arName(p.name_en, p.name_zh)].join(" ").toLowerCase().includes(q)));
   const hasQty = rows.some(p => String(p.qty ?? "").trim() !== "");
   const inCnt = rows.filter(p => inStock((P.ours[pnKey(p.partnumber)] || [])[0])).length;
-  $("cnt").textContent = `${rows.length} قطعة · ${inCnt} متوفرة`;
+  const base = P.list.filter(p => S.showAll || fit(p)), haveN = base.filter(p => (P.ours[pnKey(p.partnumber)] || []).length).length;
+  $("cnt").textContent = `${rows.length} قطعة · ${haveN} موجودة بالمتجر · ${base.length - haveN} غير موجودة`;
   const body = rows.map(p => {
     const ours = P.ours[pnKey(p.partnumber)] || [], best = ours[0], on = String(p.callout) === String(S.sel);
     const en = p.name_en || p.std_name_en || p.name_zh || "";
